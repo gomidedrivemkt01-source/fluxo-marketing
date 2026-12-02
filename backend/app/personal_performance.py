@@ -9,9 +9,10 @@ from zoneinfo import ZoneInfo
 
 from app.analytics import stage_exit, version_positions
 from app.models import Demand, DemandStageVisit, DemandUpdate, TimeEntry, WorkflowVersion
+from app.report_flow import personal_temperature
+from app.report_pace import MIN_SAMPLE as MIN_BASELINE_CARDS
 
 TIMER_KINDS = {"TIMER_STARTED", "TIMER_RESUMED", "TIMER_PAUSED", "TIMER_STOPPED"}
-MIN_BASELINE_CARDS = 8
 
 
 def union_intervals(values: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
@@ -81,6 +82,7 @@ def build_personal_performance(
     gap_minutes: int = 90,
     day_start: time = time(8),
     day_end: time = time(18),
+    warning_days: int = 7,
 ) -> dict[str, Any]:
     stop = min(end, now)
     by_card: dict[uuid.UUID, list[DemandStageVisit]] = defaultdict(list)
@@ -587,6 +589,7 @@ def build_personal_performance(
             "items": list(approval_groups.values()),
         },
         "alerts": alerts,
+        "temperature": personal_temperature(active, now, warning_days),
         "gaps": gaps,
         "comparisons": comparisons,
         "quality": {

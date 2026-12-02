@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, load_only
 
 from app.api.access import require_permission
 from app.api.errors import ApiError
+from app.api.notifications import policy_for
 from app.auth.dependencies import get_principal
 from app.auth.service import Principal
 from app.database import get_db
@@ -165,6 +166,7 @@ def personal_performance(
         gap_minutes=gap_minutes,
         day_start=time.fromisoformat(day_start),
         day_end=time.fromisoformat(day_end),
+        warning_days=policy_for(db, org).warning_days,
     )
     return {
         "profileId": str(own),

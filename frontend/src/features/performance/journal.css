@@ -1,0 +1,264 @@
+.personal-thermometer {
+  padding-bottom: 16px;
+}
+.personal-thermometer .temperature-status {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 0.73rem;
+}
+.temperature-status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--signal, #748296);
+}
+.tone-overdue {
+  --signal: #b34c44;
+}
+.tone-dueSoon {
+  --signal: #c48424;
+}
+.tone-later {
+  --signal: #258577;
+}
+.personal-meter {
+  display: flex;
+  gap: 2px;
+  margin: 0 24px 13px;
+  overflow: hidden;
+  border-radius: 99px;
+  height: 12px;
+}
+.personal-meter button {
+  padding: 0;
+  border: 0;
+}
+.personal-thermometer .band-overdue {
+  background: #b34c44;
+}
+.personal-thermometer .band-dueSoon {
+  background: #c48424;
+}
+.personal-thermometer .band-later {
+  background: #258577;
+}
+.personal-thermometer .band-undated {
+  background: #748296;
+}
+.meter-legend,
+.rhythm-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 23px 12px;
+}
+.meter-legend button,
+.rhythm-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.74rem;
+}
+.meter-legend button[aria-pressed="true"],
+.rhythm-switch button[aria-pressed="true"] {
+  background: var(--surface-hover);
+  border-color: var(--teal-dark);
+  color: var(--teal-dark);
+}
+.meter-legend i,
+.journal-events i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+}
+.meter-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 4px 24px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.meter-next button,
+.meter-cards button,
+.journal-events button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  padding: 7px 0;
+  text-align: left;
+}
+.meter-next button {
+  color: var(--teal-dark);
+  max-width: 100%;
+}
+.meter-next strong,
+.meter-cards strong,
+.journal-events strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+.meter-cards {
+  display: grid;
+  margin: 10px 24px 0;
+  border-top: 1px solid var(--line);
+  max-height: 235px;
+  overflow: auto;
+}
+.meter-cards button {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.meter-cards small,
+.meter-cards p {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.rhythm-switch {
+  width: fit-content;
+  background: var(--surface-muted);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 1px;
+}
+.rhythm-switch button {
+  background: transparent;
+  border-color: transparent;
+}
+.rhythm-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.personal-journal {
+  padding: 3px 24px 22px;
+}
+.journal-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.journal-scroll table {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+.journal-scroll caption {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.75rem;
+  padding: 2px 3px 9px;
+}
+.journal-scroll :is(td, th) {
+  border: 0;
+  padding: 2px;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.journal-scroll th {
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 0.73rem;
+  font-weight: 500;
+}
+.journal-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 105px;
+  z-index: 1;
+  text-align: left;
+}
+.journal-scroll button {
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: transparent;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+.journal-scroll button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+.journal-scroll i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.journal-scroll [data-mark="high"] i {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+.journal-scroll [data-mark="low"] i {
+  background: var(--surface);
+  border-color: var(--teal-dark);
+}
+.journal-events {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.journal-events h3 {
+  font-size: 0.84rem;
+  margin: 0 0 8px;
+}
+.journal-events p,
+.journal-events small,
+.journal-events time {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.journal-events button {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.journal-events span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.journal-events i.advance {
+  background: var(--teal-dark);
+}
+.journal-events i.return {
+  background: var(--orange);
+}
+@media (max-width: 680px) {
+  .personal-journal {
+    padding: 0 14px 16px;
+  }
+  .meter-legend,
+  .rhythm-switch,
+  .personal-meter {
+    margin-inline: 15px;
+  }
+  .meter-next {
+    padding-inline: 15px;
+  }
+}

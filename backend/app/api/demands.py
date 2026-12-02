@@ -517,7 +517,7 @@ def create_demand_record(
                 assignee_id=demand.current_assignee_id,
                 entered_by=principal.profile.id,
                 entered_at=demand.created_at,
-                acceptance_snapshot={},
+                acceptance_snapshot={"initialPriority": demand.priority},
                 source=source,
             )
         )
@@ -819,6 +819,8 @@ def record_stage_visit_transition(
             "exitAction": action.upper(),
             "exitRecordedAt": moved_at.isoformat(),
             "exitStageId": str(to_stage_id) if to_stage_id else None,
+            "ownerRoleId": (stage_snapshot or {}).get("ownerRoleId")
+            or (str(stage.owner_role_id) if stage and stage.owner_role_id else None),
             "stageName": stage_snapshot.get("name")
             if stage_snapshot
             else stage.name
@@ -1524,6 +1526,7 @@ def update_demand(
     confirm_warnings(
         db, principal, demand, warnings, payload.acknowledged_warnings, action="edit_demand"
     )
+    previous_assignee_id = demand.current_assignee_id
     demand.title = " ".join(payload.title.split())
     demand.description = payload.description
     demand.primary_company_id = payload.company_id
@@ -1576,6 +1579,27 @@ def update_demand(
                 to_stage_id=stage_id,
                 action="MANUAL",
                 moved_at=stage_moved_at,
+                source="demand_edit",
+            )
+        elif (
+            stage_id
+            and previous_assignee_id != demand.current_assignee_id
+            and demand.status != "COMPLETED"
+        ):
+            current_instance = next(
+                (i for i in stage_instances if i.workflow_stage_id == stage_id), None
+            )
+            if current_instance:
+                current_instance.assignee_id = demand.current_assignee_id
+                current_instance.revision += 1
+            record_stage_visit_transition(
+                db,
+                demand,
+                actor_id=principal.profile.id,
+                from_stage_id=stage_id,
+                to_stage_id=stage_id,
+                action="REASSIGN",
+                moved_at=utc_now(),
                 source="demand_edit",
             )
         rebalance_stage_deadlines(stage_instances, target_version, demand.deadline_at)

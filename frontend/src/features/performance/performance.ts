@@ -2,6 +2,10 @@ export type PerformanceCard = { id: string; title: string; publicId: string; can
 export type PersonalPerformance = {
   profileId: string; timezone: string; startDate: string; endDate: string; generatedAt: string;
   gapMinutes: number; dayStart: string; dayEnd: string;
+  temperature: {
+    counts: Record<"overdue" | "dueSoon" | "later" | "undated", number>; total: number; warningDays: number;
+    cards: {id: string; publicId: string; title: string; band: "overdue" | "dueSoon" | "later" | "undated"; deadlineAt: string | null; priority: string}[];
+  };
   summary: { recordedMinutes: number; pendingMinutes: number; coverageMinutes: number; stageAdvances: number; deliveredCards: number; completedAfterDelivery: number; awaitingFinal: number; returns: number; timerStarts: number; timerResumes: number };
   days: { date: string; recordedMinutes: number; pendingMinutes: number; coverageMinutes: number; timerStarts: number; timerResumes: number; stageAdvances: number; deliveredCards: number; returns: number }[];
   segments: (PerformanceCard & { entryId: string; kind: "timer" | "manual" | "adjusted"; date: string; startedAt: string; endedAt: string; running: boolean; startMinute: number; endMinute: number; minutes: number })[];
