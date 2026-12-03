@@ -235,16 +235,20 @@ def test_calendar_direct_load_includes_category_filters_without_workflow_catalog
     principal = MagicMock()
     db = MagicMock(spec=Session)
 
-    result = workspace.workspace_page("calendar", principal, db)
+    result = workspace.workspace_page("calendar", principal, db, catalog_only=True)
 
     assert result.categories is not None
     assert [(item.id, item.name) for item in result.categories] == [(category.id, "Vídeo")]
-    assert result.demands == []
+    assert result.demands is None
     assert result.workflows is None
     assert result.stages is None
     categories_mock.assert_called_once_with(principal=principal, db=db)
-    demands_mock.assert_called_once_with(q=None, principal=principal, db=db)
+    demands_mock.assert_not_called()
     catalog_mock.assert_not_called()
+
+    legacy = workspace.workspace_page("calendar", principal, db)
+    assert legacy.demands == []
+    demands_mock.assert_called_once_with(q=None, principal=principal, db=db)
 
 
 def test_list_demands_does_not_silently_truncate_after_fifty(

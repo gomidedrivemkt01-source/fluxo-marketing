@@ -1,10 +1,11 @@
 import os
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
 from test_management_postgres import setup as setup
 
+from app.api.calendar import calendar_cards
 from app.api.daily_imports import apply_proposal
 from app.api.demands import (
     DemandEdit,
@@ -58,6 +59,60 @@ def test_legacy_completed_cards_live_in_archive_not_operational_listing(setup):
     assert str(legacy.id) in {item["id"] for item in archived}
     assert get_demand(legacy.id, s.principal, s.db).id == legacy.id
     assert legacy.archived_at is None  # Reads never perform hidden data migrations.
+
+
+def test_calendar_includes_completed_cards_and_respects_archives_dates_and_actual_start(setup):
+    s = setup
+    start, end = date(2026, 12, 1), date(2027, 1, 1)
+    s.principal.profile.timezone = "America/Sao_Paulo"
+    first, second, legacy = s.cards
+    first.status = "WAITING_EXECUTION"
+    first.deadline_at = datetime(2026, 12, 1, 3, tzinfo=UTC)
+    second.deadline_at = datetime(2027, 1, 1, 3, tzinfo=UTC)
+    legacy.deadline_at = None
+
+    def read():
+        s.db.flush()
+        return {c.id: c for c in calendar_cards(start, end, s.principal, s.db)}
+
+    result = read()
+    assert set(result) == {first.id, legacy.id}
+    assert not result[first.id].has_started and result[legacy.id].status == "COMPLETED"
+    assert result[first.id].stage_name == s.stages[0].name
+    entry = TimeEntry(
+        organization_id=s.org.id,
+        demand_id=first.id,
+        user_profile_id=s.people[1][0].id,
+        source="TIMER",
+        state="RUNNING",
+        started_at=first.deadline_at,
+    )
+    s.db.add(entry)
+    assert read()[first.id].has_started
+    entry.deleted_at = first.deadline_at
+    assert not read()[first.id].has_started
+    first.status = "BLOCKED"
+    s.db.add(
+        DemandUpdate(
+            demand_id=first.id,
+            created_by=s.principal.profile.id,
+            kind="DEMAND_UPDATED",
+            summary="Aguardando liberação",
+            payload={"before": {"status": "IN_PROGRESS"}, "after": {"status": "BLOCKED"}},
+        )
+    )
+    assert read()[first.id].has_started
+    second.deadline_at -= timedelta(microseconds=1)
+    assert second.id in read()
+    second.archived_at = first.deadline_at
+    set_demand_status(s.db, first, "COMPLETED", actor_id=s.principal.profile.id, source="test")
+    assert first.archived_at and set(read()) == {first.id, legacy.id}
+    assert first.id not in {c.id for c in list_demands(None, s.principal, s.db)}
+    assert get_demand(first.id, s.principal, s.db).status == "COMPLETED"
+    legacy.deleted_at = first.deadline_at
+    assert set(read()) == {first.id}
+    set_demand_status(s.db, first, "IN_PROGRESS", actor_id=s.principal.profile.id, source="test")
+    assert read()[first.id].has_started and read()[first.id].status == "IN_PROGRESS"
 
 
 def test_edit_completion_archives_preserves_metrics_and_can_reopen(setup):

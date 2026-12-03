@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -107,6 +107,7 @@ def workspace_page(
     page: WorkspacePage,
     principal: Principal = Depends(get_principal),
     db: Session = Depends(get_db),
+    catalog_only: Annotated[bool, Query(alias="catalogOnly")] = False,
 ) -> WorkspacePageOut:
     """Carrega somente os conjuntos necessários para a página solicitada.
 
@@ -117,11 +118,13 @@ def workspace_page(
     operational_pages = {"my-work", "demands"}
 
     if page in operational_pages or page == "workflows":
-        companies, categories, workflows, stages, people = _catalog_data(principal, db)
+        company_options, category_options, workflow_options, stages, people = _catalog_data(
+            principal, db
+        )
         return WorkspacePageOut(
-            companies=companies,
-            categories=categories,
-            workflows=workflows,
+            companies=company_options,
+            categories=category_options,
+            workflows=workflow_options,
             stages=stages,
             people=people,
             demands=list_demands(q=None, principal=principal, db=db),
@@ -139,7 +142,7 @@ def workspace_page(
             companies=[CompanyOut.model_validate(item) for item in companies],
             categories=[CategoryOut.model_validate(item) for item in categories],
             people=list_user_options(principal=principal, db=db),
-            demands=list_demands(q=None, principal=principal, db=db),
+            demands=None if catalog_only else list_demands(q=None, principal=principal, db=db),
             profile=profile,
         )
     if page == "companies":

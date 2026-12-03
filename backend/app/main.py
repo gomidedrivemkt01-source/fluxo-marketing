@@ -18,6 +18,7 @@ from starlette.responses import Response
 
 from app.api.analytics import router as analytics_router
 from app.api.bulk_demands import router as bulk_demands_router
+from app.api.calendar import router as calendar_router
 from app.api.catalogs import router as catalogs_router
 from app.api.collaboration import router as collaboration_router
 from app.api.daily_imports import router as daily_imports_router
@@ -179,6 +180,7 @@ app.include_router(catalogs_router, prefix="/api/v1")
 app.include_router(management_router, prefix="/api/v1")
 app.include_router(demands_router, prefix="/api/v1")
 app.include_router(bulk_demands_router, prefix="/api/v1")
+app.include_router(calendar_router, prefix="/api/v1")
 app.include_router(daily_imports_router, prefix="/api/v1")
 app.include_router(work_catalog_router, prefix="/api/v1")
 app.include_router(work_demand_router, prefix="/api/v1")

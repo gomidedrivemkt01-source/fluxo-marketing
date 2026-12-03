@@ -1,15 +1,18 @@
-import {
-  type CSSProperties,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useViewState } from "../features/focus/viewState";
+import { dayKey } from "../features/overview/overview";
+import {
+  deliveryLabels,
+  deliveryTone,
+  nextClockTick,
+  type CalendarCard,
+  type DeliveryTone,
+} from "../features/calendar/delivery";
+import { useCalendarCards } from "../features/calendar/useCalendarCards";
+import "../features/calendar/calendar.css";
 import calendarIcon from "../assets/navigation/calendar.svg";
 import listViewIcon from "../assets/views/list.svg";
-import type { Category, Company, Demand, Person } from "../WorkspaceApp";
+import type { Category, Company, Person } from "../WorkspaceApp";
 
 const statusNames: Record<string, string> = {
   WAITING_EXECUTION: "Aguardando execução",
@@ -51,38 +54,128 @@ function AvatarView({ name, url }: { name: string; url?: string | null }) {
 
 type CalendarMode = "month" | "agenda";
 
-function calendarDateKey(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
+function calendarDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function CalendarEvent({
+  card,
+  tone,
+  time,
+  onOpen,
+}: {
+  card: CalendarCard;
+  tone: DeliveryTone;
+  time?: string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="calendar-event"
+      data-delivery={tone}
+      onClick={() => onOpen(card.id)}
+      title={card.title + " · " + deliveryLabels[tone]}
+    >
+      <i aria-hidden="true" />
+      <span>
+        <strong>{card.title}</strong>
+        <small>
+          {time && time + " · "}
+          {card.companyName ?? "Sem empresa"}
+        </small>
+        <span className="calendar-delivery-label">{deliveryLabels[tone]}</span>
+      </span>
+    </button>
+  );
 }
 
 export default function CalendarPage({
   profileId,
-  demands,
+  timeZone: profileZone,
+  covered,
   companies,
   categories,
   people,
   onOpen,
 }: {
   profileId: string;
-  demands: Demand[];
+  timeZone: string;
+  covered: boolean;
   companies: Company[];
   categories: Category[];
   people: Person[];
-  onOpen: (demand: Demand) => void;
+  onOpen: (id: string) => void;
 }) {
   const [mode, setMode] = useState<CalendarMode>(() =>
-    window.localStorage.getItem("fluxo.calendar-mode") === "agenda"
-      ? "agenda"
-      : "month",
+    window.localStorage.getItem("fluxo.calendar-mode") === "agenda" ? "agenda" : "month",
   );
-  const now = new Date();
+  const [now, setNow] = useState(Date.now);
+  const timeFormat = useMemo(() => {
+    const options = { hour: "2-digit", minute: "2-digit" } as const;
+    try {
+      return new Intl.DateTimeFormat("pt-BR", { ...options, timeZone: profileZone });
+    } catch {
+      return new Intl.DateTimeFormat("pt-BR", { ...options, timeZone: "America/Sao_Paulo" });
+    }
+  }, [profileZone]);
+  const timeZone = timeFormat.resolvedOptions().timeZone;
+  const todayKey = dayKey(new Date(now), timeZone);
+  const today = new Date(todayKey + "T12:00:00");
   const [filters, setFilters] = useViewState(profileId, "calendar", {
-    month: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), query: "", company: "ALL", category: "ALL", assignee: "ALL", status: "ALL", priority: "ALL",
+    month: new Date(today.getFullYear(), today.getMonth(), 1).getTime(),
+    query: "",
+    company: "ALL",
+    category: "ALL",
+    assignee: "ALL",
+    status: "ALL",
+    priority: "ALL",
   });
   const cursor = new Date(filters.month);
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const leadingDays = (firstDay.getDay() + 6) % 7;
+  const cellCount = leadingDays + lastDay.getDate() > 35 ? 42 : 35;
+  const gridDays = Array.from(
+    { length: cellCount },
+    (_, i) => new Date(year, month, 1 - leadingDays + i),
+  );
+  const gridEnd = new Date(year, month, 1 - leadingDays + cellCount);
+  const {
+    cards: demands,
+    loading,
+    error,
+    retry,
+  } = useCalendarCards(
+    calendarDateKey(new Date(year, month, 1 - leadingDays)),
+    calendarDateKey(gridEnd),
+    covered,
+  );
+  const monthDays = gridDays.filter((date) => date.getMonth() === month);
+  const avatarUrls = useMemo(
+    () => new Map(people.map((person) => [person.id, person.avatarUrl])),
+    [people],
+  );
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const handle = window.setTimeout(
+      refresh,
+      Math.max(1, nextClockTick(demands, now) - Date.now()),
+    );
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(handle);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [demands, now]);
   const { query, company, category, assignee, status, priority } = filters;
-  const setCursor = (value: Date | ((date: Date) => Date)) => setFilters((current) => ({ ...current, month: (typeof value === "function" ? value(new Date(current.month)) : value).getTime() }));
+  const setCursor = (value: Date | ((date: Date) => Date)) =>
+    setFilters((current) => ({
+      ...current,
+      month: (typeof value === "function" ? value(new Date(current.month)) : value).getTime(),
+    }));
   const setQuery = (query: string) => setFilters((current) => ({ ...current, query }));
   const setCompany = (company: string) => setFilters((current) => ({ ...current, company }));
   const setCategory = (category: string) => setFilters((current) => ({ ...current, category }));
@@ -98,10 +191,7 @@ export default function CalendarPage({
     // Include categories still used by cards even if their catalog entry was deactivated.
     demands.forEach((demand) => {
       if (demand.categoryId && !options.has(demand.categoryId)) {
-        options.set(
-          demand.categoryId,
-          demand.categoryName ?? "Categoria desativada",
-        );
+        options.set(demand.categoryId, demand.categoryName ?? "Categoria desativada");
       }
     });
     return [...options].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
@@ -117,66 +207,49 @@ export default function CalendarPage({
             : demand.primaryCompanyId === company);
         const matchesCategory =
           category === "ALL" ||
-          (category === "UNASSIGNED"
-            ? !demand.categoryId
-            : demand.categoryId === category);
+          (category === "UNASSIGNED" ? !demand.categoryId : demand.categoryId === category);
         const matchesAssignee =
           assignee === "ALL" ||
-          (assignee === "UNASSIGNED"
-            ? !demand.assigneeId
-            : demand.assigneeId === assignee);
+          (assignee === "UNASSIGNED" ? !demand.assigneeId : demand.assigneeId === assignee);
         const matchesText =
           !needle ||
           `${demand.publicId} ${demand.title} ${demand.companyName ?? ""} ${demand.assigneeName ?? ""} ${demand.categoryName ?? ""}`
             .toLocaleLowerCase("pt-BR")
             .includes(needle);
         return (
-          demand.status !== "COMPLETED" &&
           matchesCompany &&
           matchesCategory &&
           matchesAssignee &&
-          (status === "ALL" || demand.status === status) &&
+          (status === "ALL" ||
+            (status === "OPEN" ? demand.status !== "COMPLETED" : demand.status === status)) &&
           (priority === "ALL" || demand.priority === priority) &&
           matchesText
         );
       }),
     [demands, query, company, category, assignee, status, priority],
   );
-  const scheduled = useMemo(
-    () =>
-      filtered
-        .filter((demand) => demand.deadlineAt)
-        .sort((a, b) =>
-          String(a.deadlineAt).localeCompare(String(b.deadlineAt)),
-        ),
-    [filtered],
-  );
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
-  const monthItems = scheduled.filter((demand) => {
-    const date = new Date(demand.deadlineAt!);
-    return date.getFullYear() === year && date.getMonth() === month;
-  });
-  const byDay = new Map<string, Demand[]>();
-  monthItems.forEach((demand) => {
-    const key = calendarDateKey(demand.deadlineAt!);
-    byDay.set(key, [...(byDay.get(key) ?? []), demand]);
-  });
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const gridStart = new Date(year, month, 1 - ((firstDay.getDay() + 6) % 7));
-  const cellCount =
-    ((firstDay.getDay() + 6) % 7) + lastDay.getDate() > 35 ? 42 : 35;
-  const gridDays = Array.from({ length: cellCount }, (_, index) => {
-    const date = new Date(gridStart);
-    date.setDate(gridStart.getDate() + index);
-    return date;
-  });
-  const monthDays = Array.from(
-    { length: lastDay.getDate() },
-    (_, index) => new Date(year, month, index + 1),
-  );
-  const todayKey = calendarDateKey(new Date());
+  const monthPrefix = calendarDateKey(firstDay).slice(0, 7);
+  const { byDay, undated, finished, scheduledCount } = useMemo(() => {
+    const byDay = new Map<string, CalendarCard[]>();
+    const undated: CalendarCard[] = [];
+    let finished = 0;
+    let scheduledCount = 0;
+    for (const card of filtered) {
+      if (!card.deadlineAt) {
+        undated.push(card);
+        continue;
+      }
+      const key = dayKey(new Date(card.deadlineAt), timeZone);
+      const group = byDay.get(key);
+      if (group) group.push(card);
+      else byDay.set(key, [card]);
+      if (key.startsWith(monthPrefix)) {
+        scheduledCount++;
+        if (card.status === "COMPLETED") finished++;
+      }
+    }
+    return { byDay, undated, finished, scheduledCount };
+  }, [filtered, monthPrefix, timeZone]);
   const rawTitle = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     year: "numeric",
@@ -188,10 +261,7 @@ export default function CalendarPage({
   useEffect(() => {
     if (!filtersOpen) return;
     function dismissOutside(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !filtersRef.current?.contains(event.target)
-      )
+      if (event.target instanceof Node && !filtersRef.current?.contains(event.target))
         setFiltersOpen(false);
     }
     function dismissEscape(event: KeyboardEvent) {
@@ -209,10 +279,7 @@ export default function CalendarPage({
     };
   }, [filtersOpen]);
   function moveMonth(amount: number) {
-    setCursor(
-      (current) =>
-        new Date(current.getFullYear(), current.getMonth() + amount, 1),
-    );
+    setCursor((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1));
   }
   function clearFilters() {
     setQuery("");
@@ -226,13 +293,8 @@ export default function CalendarPage({
     setFiltersOpen(false);
     filtersButtonRef.current?.focus();
   }
-  const time = (demand: Demand) =>
-    demand.deadlineAt
-      ? new Intl.DateTimeFormat("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(new Date(demand.deadlineAt))
-      : "—";
+  const time = (card: CalendarCard) =>
+    card.deadlineAt ? timeFormat.format(new Date(card.deadlineAt)) : undefined;
   const activeFilters =
     Number(Boolean(query.trim())) +
     Number(company !== "ALL") +
@@ -246,11 +308,15 @@ export default function CalendarPage({
         <div className="calendar-heading">
           <h2>{title}</h2>
           <p aria-live="polite">
-            {monthItems.length}{" "}
-            {monthItems.length === 1
-              ? "demanda programada"
-              : "demandas programadas"}{" "}
-            neste mês · {scheduled.length} no calendário
+            {loading
+              ? "Carregando agenda…"
+              : !error && (
+                  <>
+                    {scheduledCount} {scheduledCount === 1 ? "demanda no mês" : "demandas no mês"} ·{" "}
+                    {finished} {finished === 1 ? "concluída" : "concluídas"} ·{" "}
+                    {scheduledCount - finished} em aberto
+                  </>
+                )}
           </p>
         </div>
         <div className="calendar-toolbar-actions">
@@ -282,8 +348,7 @@ export default function CalendarPage({
             </button>
             <button
               onClick={() => {
-                const value = new Date();
-                setCursor(new Date(value.getFullYear(), value.getMonth(), 1));
+                setCursor(new Date(today.getFullYear(), today.getMonth(), 1));
               }}
             >
               Hoje
@@ -336,11 +401,7 @@ export default function CalendarPage({
               >
                 <header>
                   <strong id={`${filtersId}-title`}>Filtrar calendário</strong>
-                  <button
-                    type="button"
-                    onClick={closeFilters}
-                    aria-label="Fechar filtros"
-                  >
+                  <button type="button" onClick={closeFilters} aria-label="Fechar filtros">
                     ×
                   </button>
                 </header>
@@ -410,7 +471,8 @@ export default function CalendarPage({
                       onChange={(event) => setStatus(event.target.value)}
                     >
                       <option value="ALL">Todas</option>
-                      {Object.entries(statusNames).filter(([value]) => value !== "COMPLETED").map(([value, label]) => (
+                      <option value="OPEN">Em aberto</option>
+                      {Object.entries(statusNames).map(([value, label]) => (
                         <option value={value} key={value}>
                           {label}
                         </option>
@@ -442,11 +504,7 @@ export default function CalendarPage({
                   >
                     Limpar filtros
                   </button>
-                  <button
-                    className="calendar-show-results"
-                    type="button"
-                    onClick={closeFilters}
-                  >
+                  <button className="calendar-show-results" type="button" onClick={closeFilters}>
                     Ver resultados
                   </button>
                 </footer>
@@ -455,171 +513,177 @@ export default function CalendarPage({
           </div>
         </div>
       </header>
-      {mode === "month" ? (
-        <div className="calendar-month">
-          <div className="calendar-weekdays">
-            {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (
-              <span key={day}>{day}</span>
+      <ul className="calendar-legend" aria-label="Cores das demandas">
+        {(Object.keys(deliveryLabels) as DeliveryTone[]).map((tone) => (
+          <li key={tone} data-delivery={tone}>
+            <i aria-hidden="true" />
+            {deliveryLabels[tone]}
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <div role="alert" className="calendar-load-error">
+          {error}{" "}
+          <button type="button" onClick={retry}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {!loading &&
+        (!error || demands.length > 0) &&
+        (mode === "month" ? (
+          <div className="calendar-month">
+            <div className="calendar-weekdays">
+              {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (
+                <span key={day}>{day}</span>
+              ))}
+            </div>
+            <div className="calendar-month-grid">
+              {gridDays.map((date) => {
+                const key = calendarDateKey(date);
+                const items = byDay.get(key) ?? [];
+                const outside = date.getMonth() !== month;
+                return (
+                  <article
+                    className={`calendar-day${outside ? " outside" : ""}${key === todayKey ? " today" : ""}`}
+                    key={key}
+                  >
+                    <header>
+                      <time dateTime={key}>{date.getDate()}</time>
+                      {items.length > 0 && <span>{items.length}</span>}
+                    </header>
+                    <div>
+                      {items.map((card) => (
+                        <CalendarEvent
+                          key={card.id}
+                          card={card}
+                          tone={deliveryTone(card, now)}
+                          time={time(card)}
+                          onOpen={onOpen}
+                        />
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="calendar-agenda-scroll">
+            <div className="calendar-agenda">
+              <div className="calendar-agenda-head">
+                <span>Data</span>
+                <div>
+                  <span>Material</span>
+                  <span>Empresa</span>
+                  <span>Responsável</span>
+                  <span>Etapa</span>
+                  <span>Situação</span>
+                  <span>Prazo</span>
+                </div>
+              </div>
+              {monthDays.map((date) => {
+                const key = calendarDateKey(date);
+                const items = byDay.get(key) ?? [];
+                const weekend = date.getDay() === 0 || date.getDay() === 6;
+                return (
+                  <section
+                    className={`calendar-agenda-day${weekend ? " weekend" : ""}${key === todayKey ? " today" : ""}`}
+                    key={key}
+                  >
+                    <header>
+                      <strong>{String(date.getDate()).padStart(2, "0")}</strong>
+                      <span>
+                        {new Intl.DateTimeFormat("pt-BR", {
+                          weekday: "long",
+                        }).format(date)}
+                      </span>
+                      <small>
+                        {new Intl.DateTimeFormat("pt-BR", {
+                          month: "short",
+                        }).format(date)}
+                      </small>
+                    </header>
+                    <div>
+                      {items.length ? (
+                        items.map((demand) => {
+                          const tone = deliveryTone(demand, now);
+                          const progress =
+                            demand.status === "IN_PROGRESS" || demand.status === "WAITING_EXECUTION"
+                              ? deliveryLabels[demand.hasStarted ? "started" : "pending"]
+                              : (statusNames[demand.status] ?? demand.status);
+                          return (
+                            <button
+                              className="calendar-material"
+                              data-delivery={tone}
+                              key={demand.id}
+                              onClick={() => onOpen(demand.id)}
+                            >
+                              <span className="calendar-material-title">
+                                <i aria-hidden="true" />
+                                <span>
+                                  <strong>{demand.title}</strong>
+                                  <small>
+                                    {demand.publicId} · {demand.categoryName ?? "Sem categoria"}
+                                  </small>
+                                </span>
+                              </span>
+                              <span>{demand.companyName ?? "Sem empresa"}</span>
+                              <span>
+                                {demand.assigneeName ? (
+                                  <>
+                                    <AvatarView
+                                      name={demand.assigneeName}
+                                      url={
+                                        demand.assigneeId ? avatarUrls.get(demand.assigneeId) : null
+                                      }
+                                    />
+                                    {demand.assigneeName}
+                                  </>
+                                ) : (
+                                  "Sem responsável"
+                                )}
+                              </span>
+                              <span>{demand.stageName ?? "Sem etapa"}</span>
+                              <span className="calendar-material-state">
+                                <b className="calendar-delivery-label">{deliveryLabels[tone]}</b>
+                                {progress !== deliveryLabels[tone] && <small>{progress}</small>}
+                              </span>
+                              <span className="calendar-material-deadline">
+                                <strong>{time(demand)}</strong>
+                                <small>{priorityNames[demand.priority] ?? demand.priority}</small>
+                              </span>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <p className="calendar-day-empty">
+                          Nenhuma demanda prevista para esta data.
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      {undated.length > 0 && (
+        <details className="calendar-undated">
+          <summary>
+            Sem prazo <span>{undated.length}</span>
+          </summary>
+          <div>
+            {undated.map((card) => (
+              <CalendarEvent
+                key={card.id}
+                card={card}
+                tone={deliveryTone(card, now)}
+                onOpen={onOpen}
+              />
             ))}
           </div>
-          <div className="calendar-month-grid">
-            {gridDays.map((date) => {
-              const key = calendarDateKey(date);
-              const items = byDay.get(key) ?? [];
-              const outside = date.getMonth() !== month;
-              return (
-                <article
-                  className={`calendar-day${outside ? " outside" : ""}${key === todayKey ? " today" : ""}`}
-                  key={key}
-                >
-                  <header>
-                    <time dateTime={key}>{date.getDate()}</time>
-                    {items.length > 0 && <span>{items.length}</span>}
-                  </header>
-                  <div>
-                    {items.slice(0, 4).map((demand) => (
-                      <button
-                        className="calendar-event"
-                        key={demand.id}
-                        onClick={() => onOpen(demand)}
-                        title={demand.title}
-                      >
-                        <i
-                          style={{
-                            background:
-                              demand.companyColor ??
-                              demand.categoryColor ??
-                              "#94A3B8",
-                          }}
-                        />
-                        <span>
-                          <strong>{demand.title}</strong>
-                          <small>
-                            {time(demand)} ·{" "}
-                            {demand.companyName ?? "Sem empresa"}
-                          </small>
-                        </span>
-                      </button>
-                    ))}
-                    {items.length > 4 && (
-                      <button
-                        className="calendar-more"
-                        onClick={() => setMode("agenda")}
-                      >
-                        + {items.length - 4} materiais
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="calendar-agenda-scroll">
-          <div className="calendar-agenda">
-            <div className="calendar-agenda-head">
-              <span>Data</span>
-              <div>
-                <span>Material</span>
-                <span>Empresa</span>
-                <span>Responsável</span>
-                <span>Etapa</span>
-                <span>Situação</span>
-                <span>Prazo</span>
-              </div>
-            </div>
-            {monthDays.map((date) => {
-              const key = calendarDateKey(date);
-              const items = byDay.get(key) ?? [];
-              const weekend = date.getDay() === 0 || date.getDay() === 6;
-              return (
-                <section
-                  className={`calendar-agenda-day${weekend ? " weekend" : ""}${key === todayKey ? " today" : ""}`}
-                  key={key}
-                >
-                  <header>
-                    <strong>{String(date.getDate()).padStart(2, "0")}</strong>
-                    <span>
-                      {new Intl.DateTimeFormat("pt-BR", {
-                        weekday: "long",
-                      }).format(date)}
-                    </span>
-                    <small>
-                      {new Intl.DateTimeFormat("pt-BR", {
-                        month: "short",
-                      }).format(date)}
-                    </small>
-                  </header>
-                  <div>
-                    {items.length ? (
-                      items.map((demand) => (
-                        <button
-                          className="calendar-material"
-                          key={demand.id}
-                          onClick={() => onOpen(demand)}
-                        >
-                          <span className="calendar-material-title">
-                            <i
-                              style={{
-                                background:
-                                  demand.companyColor ??
-                                  demand.categoryColor ??
-                                  "#94A3B8",
-                              }}
-                            />
-                            <span>
-                              <strong>{demand.title}</strong>
-                              <small>
-                                {demand.publicId} ·{" "}
-                                {demand.categoryName ?? "Sem categoria"}
-                              </small>
-                            </span>
-                          </span>
-                          <span>{demand.companyName ?? "Sem empresa"}</span>
-                          <span>
-                            {demand.assigneeName ? (
-                              <>
-                                <AvatarView
-                                  name={demand.assigneeName}
-                                  url={demand.assigneeAvatarUrl}
-                                />
-                                {demand.assigneeName}
-                              </>
-                            ) : (
-                              "Sem responsável"
-                            )}
-                          </span>
-                          <span>{demand.stageName ?? "Sem etapa"}</span>
-                          <span>
-                            <b
-                              className={`demand-status ${demand.status.toLowerCase()}`}
-                            >
-                              {statusNames[demand.status] ?? demand.status}
-                            </b>
-                          </span>
-                          <span className="calendar-material-deadline">
-                            <strong>{time(demand)}</strong>
-                            <small
-                              className={`priority priority-${demand.priority.toLowerCase()}`}
-                            >
-                              {priorityNames[demand.priority] ??
-                                demand.priority}
-                            </small>
-                          </span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="calendar-day-empty">
-                        Nenhuma demanda prevista para esta data.
-                      </p>
-                    )}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        </details>
       )}
     </section>
   );
