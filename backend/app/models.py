@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -840,7 +841,7 @@ class Comment(Base):
     author_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app.user_profiles.id", ondelete="RESTRICT"), index=True
     )
-    content: Mapped[str] = mapped_column(Text)
+    content: Mapped[str | None] = mapped_column(Text)
     source_system: Mapped[str | None] = mapped_column(String(30))
     external_id: Mapped[str | None] = mapped_column(String(100))
     import_batch_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -894,6 +895,7 @@ class DemandWatcher(Base):
 class DemandFile(Base):
     __tablename__ = "demand_files"
     __table_args__ = (
+        Index("ix_demand_files_comment", "comment_id", postgresql_where=text("comment_id IS NOT NULL")),
         Index("ix_demand_files_demand_created", "demand_id", "created_at"),
         UniqueConstraint("storage_bucket", "storage_path", name="uq_demand_file_storage_path"),
         UniqueConstraint(
@@ -914,6 +916,9 @@ class DemandFile(Base):
     )
     uploaded_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app.user_profiles.id", ondelete="RESTRICT"), index=True
+    )
+    comment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app.comments.id", ondelete="SET NULL")
     )
     original_name: Mapped[str] = mapped_column(String(255))
     storage_bucket: Mapped[str | None] = mapped_column(String(100))

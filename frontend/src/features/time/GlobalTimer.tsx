@@ -55,6 +55,7 @@ export function GlobalTimer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
+  const stackRef = useRef<HTMLElement>(null);
   const requestBusy = useRef(false);
   const requestSequence = useRef(0);
   async function load() {
@@ -143,10 +144,28 @@ export function GlobalTimer({
     !active.some((item) => item.demandId === currentDemand.id)
       ? currentDemand
       : null;
-  if (!loaded || (!active.length && !idleDemand && !error)) return null;
+  const visible = loaded && Boolean(active.length || idleDemand || error);
+  useEffect(() => {
+    const stack = stackRef.current;
+    const shell = stack?.closest<HTMLElement>(".app-shell");
+    if (!visible || !stack || !shell) return;
+    const measure = () => shell.style.setProperty("--card-timer-inset",
+      Math.ceil(window.innerHeight - stack.getBoundingClientRect().top) + "px");
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stack);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      shell.style.removeProperty("--card-timer-inset");
+    };
+  }, [visible, hasStageDock, hasDrawerFooter]);
+  if (!visible) return null;
   return (
     <aside
       className={`global-timer-stack${hasStageDock ? " with-stage-dock" : ""}${hasDrawerFooter ? " with-drawer-footer" : ""}`}
+      ref={stackRef}
       aria-label="Meus timers"
     >
       {error && (

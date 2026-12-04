@@ -1,5 +1,6 @@
 import { type CSSProperties, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
+import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
 import accessIcon from "./assets/navigation/access.svg";
 import calendarIcon from "./assets/navigation/calendar.svg";
@@ -797,6 +798,7 @@ function TaskDrawer({ demand, companies, categories, people, stages, canEdit, ca
   onSaved: (demand: Demand) => void;
   onRemoved: () => Promise<void>;
 }) {
+  const drop = useCardDrop(demand.id, canEdit, async () => { onSaved(await api<Demand>('/demands/' + demand.id)); });
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState("");
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -817,7 +819,8 @@ function TaskDrawer({ demand, companies, categories, people, stages, canEdit, ca
       await onRemoved();
     } catch (caught) { setError(messageFrom(caught)); } finally { setBusy(false); }
   }
-  return <div className="drawer-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="task-drawer" role="dialog" aria-modal="true" aria-labelledby="task-drawer-title">
+  return <div className="drawer-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="task-drawer" role="dialog" aria-modal="true" aria-labelledby="task-drawer-title" {...drop.handlers}>
+    {drop.feedback}
     <header><div><span className="demand-id">{demand.publicId}</span><h2 id="task-drawer-title">{demand.title}</h2></div><button className="icon-button" onClick={onClose} aria-label="Fechar">×</button></header>
     <div className="drawer-context"><span className="stage-badge" style={{ borderColor: demand.stageColor ?? undefined }}><i style={{ background: demand.stageColor ?? "#94a3b8" }} />{demand.stageName ?? "Sem etapa"}</span><small>Criada por {demand.createdByName}</small></div>
     <div className="drawer-shortcuts"><ActionMenu label="Opções do card" disabled={busy} items={[
@@ -1093,6 +1096,20 @@ function DemandDetail({ demand, companies, categories, workflows, people, stages
   const [success, setSuccess] = useState("");
   const [timeline, setTimeline] = useState<DemandTimeline | null>(null);
   const [timelineError, setTimelineError] = useState("");
+  const [filesVersion, setFilesVersion] = useState(0);
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [removedFiles, setRemovedFiles] = useState<ReadonlySet<string>>(new Set());
+  function mediaChanged() {
+    setFilesVersion((value) => value + 1);
+    void refreshDemandFiles();
+  }
+  const drop = useCardDrop(demand.id, canEdit, mediaChanged);
+  const filesProps = {
+    demandId: demand.id, canManage: canEdit, viewerId, onView: setViewerId, refreshKey: filesVersion,
+    onFilesChanged: refreshDemandFiles,
+    onFileRemoved: (id: string) => setRemovedFiles((current) => new Set([...current, id])),
+  };
+  const activityProps = { demandId: demand.id, canComment: canEdit, onView: setViewerId, onMediaChanged: mediaChanged, removedFiles };
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(demand.workflowId ?? workflows.find((item) => item.isDefault)?.id ?? "");
   useEffect(() => { setTimelineError(""); api<DemandTimeline>(`/demands/${demand.id}/timeline`).then(setTimeline).catch((caught) => setTimelineError(messageFrom(caught))); }, [demand.id, demand.revision]);
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -1154,7 +1171,8 @@ function DemandDetail({ demand, companies, categories, workflows, people, stages
       <footer className="form-actions"><span className="revision-note">Revisão {demand.revision}</span><button type="button" className="secondary compact" onClick={() => setEditing(false)}>Cancelar</button><button className="primary action-primary" disabled={busy || !canEdit}>{busy ? "Salvando…" : "Salvar dados"}</button></footer>
     </ValidatedForm>
   </section>;
-  return <>
+  return <div className="demand-card-content" {...drop.handlers}>
+    {drop.feedback}
     <button className="back-button" onClick={onBack}>← Voltar</button>
     <section className="demand-detail-head"><div><span className="demand-id">{demand.publicId}</span><h2>{demand.title}</h2><p>{demand.companyName ?? "Sem empresa"} · {demand.categoryName ?? "Sem categoria"}</p></div><div className="detail-head-actions"><span className={`demand-status ${demand.status.toLowerCase()}`}>{statusNames[demand.status]}</span>{canEdit && <ActionMenu label="Ações do card" disabled={busy} items={[
       { label: "Editar dados", onSelect: () => { setTab("overview"); setEditing(true); } },
@@ -1163,14 +1181,14 @@ function DemandDetail({ demand, companies, categories, workflows, people, stages
     ]} />}</div></section>
     <div className="detail-navigation"><ActionMenu label="Seções do card" items={tabs.map((item) => ({ label: item.label, selected: tab === item.id, onSelect: () => { setTab(item.id); setEditing(false); } }))}>{tabs.find((item) => item.id === tab)?.label}</ActionMenu><span>{tab === "overview" ? "Descrição, anexos e conversa" : demand.title}</span></div>
     {error && !editing && <Notice>{error}</Notice>}{success && !editing && <Notice kind="success">{success}</Notice>}
-    {tab === "overview" ? <div className="demand-overview-layout"><div className="demand-overview-main">{editing ? editForm : <section className="overview-block demand-summary"><h3>Descrição</h3><p className="demand-description">{demand.description || "Nenhuma descrição adicionada."}</p><dl><div><dt>Prioridade</dt><dd>{priorityNames[demand.priority]}</dd></div><div><dt>Prazo final</dt><dd>{timelineDate(demand.deadlineAt)}</dd></div><div><dt>Workflow</dt><dd>{demand.workflowName ?? "Sem workflow"}</dd></div></dl></section>}<FilesPanel demandId={demand.id} canManage={canEdit} compact onFilesChanged={refreshDemandFiles} /></div><aside className="demand-conversation"><ActivityPanel demandId={demand.id} canComment={canEdit} compact /></aside></div>
+    {tab === "overview" ? <div className="demand-overview-layout"><div className="demand-overview-main">{editing ? editForm : <section className="overview-block demand-summary"><h3>Descrição</h3><p className="demand-description">{demand.description || "Nenhuma descrição adicionada."}</p><dl><div><dt>Prioridade</dt><dd>{priorityNames[demand.priority]}</dd></div><div><dt>Prazo final</dt><dd>{timelineDate(demand.deadlineAt)}</dd></div><div><dt>Workflow</dt><dd>{demand.workflowName ?? "Sem workflow"}</dd></div></dl></section>}<FilesPanel {...filesProps} compact /></div><aside className="demand-conversation"><ActivityPanel {...activityProps} compact /></aside></div>
       : tab === "briefing" ? <BriefingPanel demand={demand} canEdit={canEdit} onSaved={onSaved} />
       : tab === "checklist" ? <ChecklistPanel demand={demand} canEdit={canEdit} onSaved={onSaved} />
       : tab === "workflow" ? timeline ? <WorkflowTimelineView timeline={timeline} canEdit={canEdit} busy={busy} onSchedule={saveStageSchedule} /> : timelineError ? <section className="panel work-content-panel"><Notice>{timelineError}</Notice></section> : <section className="panel feature-loading"><span className="loader" /></section>
-      : tab === "activity" ? <ActivityPanel demandId={demand.id} canComment={canEdit} />
+      : tab === "activity" ? <><ActivityPanel {...activityProps} />{viewerId && <FilesPanel {...filesProps} viewerOnly />}</>
       : <TimePanel demandId={demand.id} canTrack={canEdit} canEditEstimate={canEditEstimate} onEstimateSaved={(expectedEffortMinutes, revision) => onSaved({ ...demand, expectedEffortMinutes, revision })} />}
     {timeline && demand.status !== "COMPLETED" && <DemandStageDock demand={demand} timeline={timeline} people={people} canEdit={canEdit} busy={busy} onAction={runWorkflowAction} onReassign={reassignCurrentStage} />}
-  </>;
+  </div>;
 }
 function ComingSection({ icon, title, text, items }: { icon: string; title: string; text: string; items: string[] }) {
   return <section className="panel coming-section"><span>{icon}</span><div><h3>{title}</h3><p>{text}</p><ul>{items.map((item) => <li key={item}>✓ {item}</li>)}</ul></div></section>;
@@ -1358,7 +1376,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const personalAlerts = notificationInbox?.items.map(item => ({ id: item.id, title: item.title, reason: `${item.participating ? "Sua participação · " : ""}${item.reason}`, deadline: dateLabel(item.deadlineAt) })) ?? [];
   const deadlineWarningDays = notificationInbox?.policy.enabled && notificationInbox.policy.dueSoon ? notificationInbox.policy.warningDays : 0;
   let content: React.ReactNode;
-  if (selectedDemand) content = <DemandDetail demand={selectedDemand} companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} canEdit={canCreate} canEditEstimate={canManage} canDelete={canManage} initialTab={selectedDemandTab} onBack={() => { setSelectedDemand(null); go(page === "overview" || page === "calendar" || page === "my-work" || page === "reports" ? page : "demands"); }} onSaved={(updated) => { setSelectedDemand(updated); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setSelectedDemand(null); await loadData(); }} />;
+  if (selectedDemand) content = <DemandDetail key={selectedDemand.id} demand={selectedDemand} companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} canEdit={canCreate} canEditEstimate={canManage} canDelete={canManage} initialTab={selectedDemandTab} onBack={() => { setSelectedDemand(null); go(page === "overview" || page === "calendar" || page === "my-work" || page === "reports" ? page : "demands"); }} onSaved={(updated) => { setSelectedDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setSelectedDemand(null); await loadData(); }} />;
   else if (pageLoading) content = <section className="panel feature-loading route-loading"><span className="loader" /><p>Carregando {pageTitles[page].toLocaleLowerCase("pt-BR")}…</p></section>;
   else if (pageLoadError) content = <section className="panel route-load-error"><h3>Não foi possível carregar esta página</h3><p>{pageLoadError}</p><button className="primary compact" type="button" onClick={() => void loadRouteData(page, true).catch(() => undefined)}>Tentar novamente</button></section>;
   else if (page === "overview") content = <OverviewRoute onOpenId={(id) => void openDemandById(id)} warningDays={deadlineWarningDays} key={profile?.profileId} demands={demands} profileId={profile?.profileId ?? ""} timeZone={profile?.timezone ?? "America/Sao_Paulo"} canViewTeam={canManage} canCreate={canCreate} onOpen={openDemand} onCreate={() => void openCreateDemand()} />;
@@ -1384,7 +1402,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
     <WarningReview />
     <GlobalTimer currentDemand={(selectedDemand ?? drawerDemand)?.status === "COMPLETED" ? null : selectedDemand ?? drawerDemand} canTrack={canCreate} hasStageDock={Boolean(selectedDemand && selectedDemand.status !== "COMPLETED")} hasDrawerFooter={Boolean(drawerDemand)} onOpenDemand={(demandId) => { const target = demands.find((item) => item.id === demandId); if (target) { openDemand(target); setDrawerDemand(null); } }} />
 
-    {drawerDemand && <TaskDrawer key={drawerDemand.id} demand={drawerDemand} companies={companies} categories={categories} people={people} stages={stages} canEdit={canCreate} canDelete={canManage} onClose={() => setDrawerDemand(null)} onOpenFull={(tab) => { openDemand(drawerDemand, tab); setDrawerDemand(null); }} onSaved={(updated) => { setDrawerDemand(updated); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setDrawerDemand(null); await loadData(); }} />}
+    {drawerDemand && <TaskDrawer key={drawerDemand.id} demand={drawerDemand} companies={companies} categories={categories} people={people} stages={stages} canEdit={canCreate} canDelete={canManage} onClose={() => setDrawerDemand(null)} onOpenFull={(tab) => { openDemand(drawerDemand, tab); setDrawerDemand(null); }} onSaved={(updated) => { setDrawerDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setDrawerDemand(null); await loadData(); }} />}
     {showQuickCapture && <QuickCaptureModal onClose={() => setShowQuickCapture(false)} onCreate={quickCreate} />}
     {showCreate && <ManualDemandModal companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} onClose={() => setShowCreate(false)} onCreated={(created) => { setDemands((items) => [created, ...items]); setShowCreate(false); go("demands"); openDemand(created); }} />}
     {catalogModal && <CatalogModal kind={catalogModal.kind} item={catalogModal.item} workflows={publishedWorkflows} onClose={() => setCatalogModal(null)} onSaved={loadData} />}

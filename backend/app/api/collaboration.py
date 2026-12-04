@@ -1,26 +1,32 @@
 import uuid
 from datetime import datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.api.access import require_any_permission, require_permission
 from app.api.errors import ApiError
+from app.api.files import attachment_transaction, get_storage_gateway, store_attachment
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
+from app.core.config import Settings, get_settings
 from app.database import get_db
 from app.models import (
     AuditEvent,
     Comment,
     CommentEdit,
     Demand,
+    DemandFile,
     DemandUpdate,
     DemandWatcher,
     UserProfile,
     utc_now,
 )
+from app.storage import LocalStorageGateway
 
 router = APIRouter(prefix="/demands", tags=["Colaboração"])
 
@@ -37,7 +43,8 @@ class CommentCreate(BaseModel):
         return normalized
 
 
-class CommentUpdate(CommentCreate):
+class CommentUpdate(BaseModel):
+    content: str = Field(max_length=5000)
     expected_revision: int = Field(alias="expectedRevision", ge=1)
 
 
@@ -45,10 +52,16 @@ class CommentDelete(BaseModel):
     expected_revision: int = Field(alias="expectedRevision", ge=1)
 
 
+class CommentImage(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class ActivityItemOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     id: uuid.UUID
+    images: list[CommentImage] = Field(default_factory=list)
     item_type: str = Field(alias="itemType")
     kind: str
     summary: str
@@ -69,6 +82,7 @@ class ActivityPageOut(BaseModel):
 
     items: list[ActivityItemOut]
     next_cursor: datetime | None = Field(alias="nextCursor")
+    next_id: uuid.UUID | None = Field(default=None, alias="nextId")
 
 
 class WatcherOut(BaseModel):
@@ -109,8 +123,30 @@ def can_change_comment(principal: Principal, comment: Comment) -> bool:
     return "*" in permissions or "demands:write" in permissions
 
 
+def _images_for_comments(
+    db: Session, demand_id: uuid.UUID, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[CommentImage]]:
+    grouped: dict[uuid.UUID, list[CommentImage]] = {}
+    if ids:
+        rows = db.execute(
+            select(DemandFile.comment_id, DemandFile.id, DemandFile.original_name)
+            .where(
+                DemandFile.demand_id == demand_id,
+                DemandFile.comment_id.in_(ids),
+                DemandFile.deleted_at.is_(None),
+            )
+            .order_by(DemandFile.created_at, DemandFile.id)
+        )
+        for comment_id, file_id, name in rows:
+            grouped.setdefault(comment_id, []).append(CommentImage(id=file_id, name=name))
+    return grouped
+
+
 def _activity_from_comment(
-    comment: Comment, author: UserProfile, principal: Principal
+    comment: Comment,
+    author: UserProfile,
+    principal: Principal,
+    images: list[CommentImage] | None = None,
 ) -> ActivityItemOut:
     deleted = comment.deleted_at is not None
     allowed = can_change_comment(principal, comment)
@@ -120,6 +156,7 @@ def _activity_from_comment(
         kind="COMMENT_DELETED" if deleted else "COMMENT",
         summary="Comentário removido." if deleted else f"{author.full_name} comentou.",
         content=None if deleted else comment.content,
+        images=[] if deleted else images or [],
         actor_id=author.id,
         actor_name=author.full_name,
         actor_avatar_url=_avatar_url(author),
@@ -168,20 +205,28 @@ def list_activity(
     limit: int = Query(default=30, ge=1, le=100),
     principal: Principal = Depends(get_principal),
     db: Session = Depends(get_db),
+    item_type: Annotated[Literal["comment", "event"] | None, Query(alias="itemType")] = None,
+    before_id: Annotated[uuid.UUID | None, Query(alias="beforeId")] = None,
 ) -> ActivityPageOut:
     require_permission(principal, "demands:read")
     demand = _get_demand(db, demand_id, principal)
 
-    comments_query = select(Comment).where(Comment.demand_id == demand.id)
-    updates_query = select(DemandUpdate).where(DemandUpdate.demand_id == demand.id)
-    if before:
-        comments_query = comments_query.where(Comment.created_at < before)
-        updates_query = updates_query.where(DemandUpdate.created_at < before)
-    comments = list(db.scalars(comments_query.order_by(Comment.created_at.desc()).limit(limit + 1)))
-    updates = list(
-        db.scalars(updates_query.order_by(DemandUpdate.created_at.desc()).limit(limit + 1))
-    )
+    def read_page[T: (Comment, DemandUpdate)](model: type[T]) -> list[T]:
+        query = select(model).where(model.demand_id == demand.id)
+        if before:
+            boundary = (
+                tuple_(model.created_at, model.id) < (before, before_id)
+                if before_id
+                else model.created_at < before
+            )
+            query = query.where(boundary)
+        return list(
+            db.scalars(query.order_by(model.created_at.desc(), model.id.desc()).limit(limit + 1))
+        )
 
+    comments = read_page(Comment) if item_type != "event" else []
+    updates = read_page(DemandUpdate) if item_type != "comment" else []
+    images = _images_for_comments(db, demand.id, [c.id for c in comments if not c.deleted_at])
     profile_ids = {comment.author_id for comment in comments} | {
         update.created_by for update in updates
     }
@@ -193,17 +238,20 @@ def list_activity(
     for comment in comments:
         author = profiles.get(comment.author_id)
         if author:
-            candidates.append(_activity_from_comment(comment, author, principal))
+            candidates.append(
+                _activity_from_comment(comment, author, principal, images.get(comment.id))
+            )
     for update in updates:
         author = profiles.get(update.created_by)
         if author:
             candidates.append(_activity_from_update(update, author))
-    candidates.sort(key=lambda item: item.created_at, reverse=True)
+    candidates.sort(key=lambda item: (item.created_at, item.id), reverse=True)
     has_more = len(candidates) > limit
     items = candidates[:limit]
     return ActivityPageOut(
         items=items,
         next_cursor=items[-1].created_at if has_more and items else None,
+        next_id=items[-1].id if has_more and items else None,
     )
 
 
@@ -240,6 +288,68 @@ def create_comment(
     return _activity_from_comment(comment, principal.profile, principal)
 
 
+@router.post(
+    "/{demand_id}/comments/with-images",
+    response_model=ActivityItemOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf)],
+)
+async def create_image_comment(
+    demand_id: uuid.UUID,
+    request_id: Annotated[uuid.UUID, Form(alias="requestId")],
+    images: Annotated[list[UploadFile], File(min_length=1)],
+    content: Annotated[str, Form(max_length=5000)] = "",
+    principal: Principal = Depends(get_principal),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    storage: LocalStorageGateway = Depends(get_storage_gateway),
+) -> ActivityItemOut:
+    require_any_permission(principal, "demands:write", "demands:work")
+    demand = _get_demand(db, demand_id, principal)
+    async with attachment_transaction(db, storage) as paths:
+        # Reserve the comment before writing any objects, including on concurrent retries.
+        new_id = db.scalar(
+            insert(Comment)
+            .values(
+                id=request_id,
+                demand_id=demand.id,
+                author_id=principal.profile.id,
+                content=content.strip() or None,
+            )
+            .on_conflict_do_nothing(index_elements=[Comment.id])
+            .returning(Comment.id)
+        )
+        comment = db.get(Comment, request_id)
+        if (
+            not comment
+            or comment.demand_id != demand.id
+            or comment.author_id != principal.profile.id
+            or comment.deleted_at
+        ):
+            raise ApiError(
+                409,
+                "comment_request_conflict",
+                "Não foi possível identificar este envio. Reabra o comentário.",
+            )
+        if new_id is not None:
+            for file in images:
+                await store_attachment(
+                    demand, file, principal, db, settings, storage, paths, comment_id=comment.id
+                )
+            db.add(
+                _audit(
+                    principal,
+                    "COMMENT_CREATED",
+                    {"demandId": str(demand.id), "commentId": str(comment.id)},
+                )
+            )
+        attached = _images_for_comments(db, demand.id, [comment.id])
+        result = _activity_from_comment(
+            comment, principal.profile, principal, attached.get(comment.id)
+        )
+    return result
+
+
 @router.put(
     "/{demand_id}/comments/{comment_id}",
     response_model=ActivityItemOut,
@@ -254,6 +364,23 @@ def update_comment(
 ) -> ActivityItemOut:
     require_any_permission(principal, "demands:write", "demands:work")
     demand = _get_demand(db, demand_id, principal)
+    comment = _locked_comment(db, demand, comment_id, principal)
+    _check_revision(comment, payload.expected_revision)
+    attached = _images_for_comments(db, demand.id, [comment.id]).get(comment.id, [])
+    text = payload.content.strip()
+    if not text and not attached:
+        raise ApiError(422, "comment_empty", "Escreva um comentário ou mantenha uma imagem.")
+    if comment.content != (text or None):
+        _record_edit(db, comment, text, principal)
+        db.commit()
+        db.refresh(comment)
+    author = db.get(UserProfile, comment.author_id) or principal.profile
+    return _activity_from_comment(comment, author, principal, attached)
+
+
+def _locked_comment(
+    db: Session, demand: Demand, comment_id: uuid.UUID, principal: Principal
+) -> Comment:
     comment = db.scalar(
         select(Comment)
         .where(Comment.id == comment_id, Comment.demand_id == demand.id)
@@ -263,41 +390,87 @@ def update_comment(
         raise ApiError(404, "comment_not_found", "Comentário não encontrado.")
     if not can_change_comment(principal, comment):
         raise ApiError(403, "comment_edit_denied", "Você não pode editar este comentário.")
-    if comment.revision != payload.expected_revision:
-        raise ApiError(409, "revision_conflict", "O comentário foi alterado. Atualize a atividade.")
-    if comment.content == payload.content:
-        author = db.get(UserProfile, comment.author_id) or principal.profile
-        return _activity_from_comment(comment, author, principal)
+    return comment
 
-    previous_content = comment.content
-    changed_at = utc_now()
-    comment.content = payload.content
-    comment.revision += 1
-    comment.edited_at = changed_at
-    comment.updated_at = changed_at
+
+def _check_revision(comment: Comment, expected: int) -> None:
+    if comment.revision != expected:
+        raise ApiError(409, "revision_conflict", "O comentário foi alterado. Atualize a atividade.")
+
+
+def _record_edit(
+    db: Session,
+    comment: Comment,
+    text: str,
+    principal: Principal,
+    request_id: uuid.UUID | None = None,
+) -> None:
     db.add(
         CommentEdit(
             comment_id=comment.id,
             edited_by=principal.profile.id,
-            previous_content=previous_content,
-            new_content=comment.content,
+            previous_content=comment.content or "",
+            new_content=text,
         )
     )
-    db.add(
-        _audit(
-            principal,
-            "COMMENT_EDITED",
-            {
-                "demandId": str(demand.id),
-                "commentId": str(comment.id),
-                "revision": comment.revision,
-            },
-        )
-    )
-    db.commit()
-    db.refresh(comment)
-    author = db.get(UserProfile, comment.author_id) or principal.profile
-    return _activity_from_comment(comment, author, principal)
+    comment.content = text or None
+    comment.revision += 1
+    comment.edited_at = comment.updated_at = utc_now()
+    metadata: dict[str, object] = {
+        "demandId": str(comment.demand_id),
+        "commentId": str(comment.id),
+        "revision": comment.revision,
+    }
+    if request_id:
+        metadata["requestId"] = str(request_id)
+    db.add(_audit(principal, "COMMENT_EDITED", metadata))
+
+
+@router.put(
+    "/{demand_id}/comments/{comment_id}/with-images",
+    response_model=ActivityItemOut,
+    dependencies=[Depends(require_csrf)],
+)
+async def edit_image_comment(
+    demand_id: uuid.UUID,
+    comment_id: uuid.UUID,
+    expected_revision: Annotated[int, Form(alias="expectedRevision", ge=1)],
+    request_id: Annotated[uuid.UUID, Form(alias="requestId")],
+    images: Annotated[list[UploadFile], File(min_length=1)],
+    content: Annotated[str, Form(max_length=5000)] = "",
+    principal: Principal = Depends(get_principal),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    storage: LocalStorageGateway = Depends(get_storage_gateway),
+) -> ActivityItemOut:
+    require_any_permission(principal, "demands:write", "demands:work")
+    demand = _get_demand(db, demand_id, principal)
+    async with attachment_transaction(db, storage) as paths:
+        comment = _locked_comment(db, demand, comment_id, principal)
+        if comment.revision == expected_revision:
+            for file in images:
+                await store_attachment(
+                    demand, file, principal, db, settings, storage, paths, comment_id=comment.id
+                )
+            _record_edit(db, comment, content.strip(), principal, request_id)
+        else:
+            retry = db.scalar(
+                select(AuditEvent.id)
+                .where(
+                    AuditEvent.organization_id == demand.organization_id,
+                    AuditEvent.actor_user_id == principal.profile.id,
+                    AuditEvent.event_type == "COMMENT_EDITED",
+                    AuditEvent.metadata_json["commentId"].astext == str(comment.id),
+                    AuditEvent.metadata_json["requestId"].astext == str(request_id),
+                )
+                .limit(1)
+            )
+            if not retry:
+                _check_revision(comment, expected_revision)
+        author = db.get(UserProfile, comment.author_id) or principal.profile
+        attached = _images_for_comments(db, demand.id, [comment.id])
+        result = _activity_from_comment(comment, author, principal, attached.get(comment.id))
+    return result
 
 
 @router.delete(

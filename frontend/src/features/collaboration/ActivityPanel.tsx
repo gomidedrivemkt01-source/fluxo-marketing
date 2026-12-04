@@ -1,12 +1,14 @@
 import { ActionMenu } from "../../components/ActionMenu";
-import { ValidatedForm } from "../../components/ValidatedForm";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CommentComposer } from "./CommentComposer";
+import { previewUrl } from "../files/media";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api, messageFrom } from "../../api";
 
 type ActivityItem = {
   id: string;
   itemType: "comment" | "event";
+  images: { id: string; name: string }[];
   kind: string;
   summary: string;
   content: string | null;
@@ -21,7 +23,7 @@ type ActivityItem = {
   createdAt: string;
 };
 
-type ActivityPage = { items: ActivityItem[]; nextCursor: string | null };
+type ActivityPage = { items: ActivityItem[]; nextCursor: string | null; nextId: string | null };
 type Watcher = {
   id: string;
   name: string;
@@ -56,7 +58,11 @@ function activityDate(value: string): string {
   }).format(new Date(value));
 }
 
-export function ActivityPanel({ demandId, canComment, compact = false }: { demandId: string; canComment: boolean; compact?: boolean }) {
+export function ActivityPanel({ demandId, canComment, compact = false, onView, onMediaChanged, removedFiles }: {
+  demandId: string; canComment: boolean; compact?: boolean; onView: (id: string) => void;
+  onMediaChanged: () => void; removedFiles: ReadonlySet<string>;
+}) {
+  const request = useRef(0);
   const [activity, setActivity] = useState<ActivityPage | null>(null);
   const [watchers, setWatchers] = useState<Watcher[] | null>(null);
   const [error, setError] = useState("");
@@ -68,78 +74,62 @@ export function ActivityPanel({ demandId, canComment, compact = false }: { deman
     () => watchers?.some((watcher) => watcher.isCurrentUser) ?? false,
     [watchers],
   );
-  const visibleItems = useMemo(
-    () => activity?.items.filter((item) => mode === "comments" ? item.itemType === "comment" : item.itemType === "event") ?? [],
-    [activity?.items, mode],
-  );
+  const feedUrl = "/demands/" + demandId + "/activity?itemType=" + (mode === "comments" ? "comment" : "event");
 
   async function load() {
+    const token = ++request.current;
     setError("");
     try {
       const [activityPage, watcherList] = await Promise.all([
-        api<ActivityPage>(`/demands/${demandId}/activity`),
+        api<ActivityPage>(feedUrl),
         api<Watcher[]>(`/demands/${demandId}/watchers`),
       ]);
+      if (token !== request.current) return;
       setActivity(activityPage);
       setWatchers(watcherList);
     } catch (caught) {
-      setError(messageFrom(caught));
+      if (token === request.current) setError(messageFrom(caught));
     }
   }
 
   useEffect(() => {
     setActivity(null);
-    setWatchers(null);
+    setEditing(null);
     void load();
-  }, [demandId]);
+    return () => { request.current++; };
+  }, [feedUrl]);
 
-  async function submitComment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const content = String(new FormData(form).get("content") ?? "").trim();
-    if (!content) return;
+  async function publish(text: string, images: File[], requestId: string, item?: ActivityItem) {
     setBusy(true);
     setError("");
+    const token = request.current;
     try {
-      const created = await api<ActivityItem>(`/demands/${demandId}/comments`, {
-        method: "POST",
-        body: JSON.stringify({ content }),
+      const path = "/demands/" + demandId + "/comments" + (item ? "/" + item.id : "");
+      let body: FormData | string;
+      if (images.length) {
+        body = new FormData();
+        body.set("content", text);
+        body.set("requestId", requestId);
+        if (item) body.set("expectedRevision", String(item.revision));
+        for (const image of images) body.append("images", image);
+      } else {
+        body = JSON.stringify({ content: text, expectedRevision: item?.revision });
+      }
+      const saved = await api<ActivityItem>(path + (images.length ? "/with-images" : ""), {
+        method: item ? "PUT" : "POST", body,
       });
-      setActivity((current) => ({
-        items: [created, ...(current?.items ?? [])],
-        nextCursor: current?.nextCursor ?? null,
-      }));
-      form.reset();
-    } catch (caught) {
-      setError(messageFrom(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveEdit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editing?.revision) return;
-    const content = String(new FormData(event.currentTarget).get("content") ?? "").trim();
-    if (!content) return;
-    setBusy(true);
-    setError("");
-    try {
-      const updated = await api<ActivityItem>(
-        `/demands/${demandId}/comments/${editing.id}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ content, expectedRevision: editing.revision }),
-        },
-      );
-      setActivity((current) =>
-        current
-          ? { ...current, items: current.items.map((item) => (item.id === updated.id ? updated : item)) }
-          : current,
-      );
+      if (request.current !== token) return true;
+      setActivity((page) => {
+        if (!page) return page;
+        const exists = page.items.some((entry) => entry.id === saved.id && entry.itemType === "comment");
+        return { ...page, items: exists ? page.items.map((entry) => entry.id === saved.id ? saved : entry) : [saved, ...page.items] };
+      });
       setEditing(null);
+      if (images.length) onMediaChanged();
+      return true;
     } catch (caught) {
       setError(messageFrom(caught));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -179,18 +169,21 @@ export function ActivityPanel({ demandId, canComment, compact = false }: { deman
 
   async function loadMore() {
     if (!activity?.nextCursor) return;
+    const token = request.current;
     setBusy(true);
     setError("");
     try {
       const page = await api<ActivityPage>(
-        `/demands/${demandId}/activity?before=${encodeURIComponent(activity.nextCursor)}`,
+        feedUrl + "&before=" + encodeURIComponent(activity.nextCursor) + (activity.nextId ? "&beforeId=" + activity.nextId : ""),
       );
+      if (request.current !== token) return;
       setActivity((current) => {
         if (!current) return page;
         const known = new Set(current.items.map((item) => `${item.itemType}:${item.id}`));
         return {
           items: [...current.items, ...page.items.filter((item) => !known.has(`${item.itemType}:${item.id}`))],
           nextCursor: page.nextCursor,
+          nextId: page.nextId,
         };
       });
     } catch (caught) {
@@ -243,41 +236,26 @@ export function ActivityPanel({ demandId, canComment, compact = false }: { deman
         </div>
       </header>
 
-      <div className="activity-mode compact-activity-navigation"><ActionMenu label="Visualização da atividade" items={[
+      <div className="activity-mode compact-activity-navigation"><ActionMenu label="Visualização da atividade" disabled={busy} items={[
         { label: "Comentários", selected: mode === "comments", onSelect: () => setMode("comments") },
         { label: "Histórico", selected: mode === "history", onSelect: () => setMode("history") },
       ]}>{mode === "comments" ? "Comentários" : "Histórico"}</ActionMenu></div>
 
       {canComment && mode === "comments" && (
-        <ValidatedForm className="comment-composer" onSubmit={submitComment}>
-          <textarea
-            name="content"
-            rows={3}
-            maxLength={5000}
-            placeholder="Registre uma decisão, dúvida ou atualização para a equipe…"
-            aria-label="Novo comentário"
-            required
-          />
-          <footer>
-            <span>O comentário ficará visível para todos os membros com acesso à demanda.</span>
-            <button className="primary action-primary" disabled={busy}>
-              {busy ? "Publicando…" : "Comentar"}
-            </button>
-          </footer>
-        </ValidatedForm>
+        <CommentComposer busy={busy} onPublish={publish} />
       )}
 
       {error && <div className="activity-error">{error}</div>}
 
       <div className="activity-feed">
-        {!visibleItems.length ? (
+        {!activity.items.length ? (
           <div className="activity-empty">
             <span>◌</span>
             <strong>Nenhuma atividade registrada</strong>
             <p>{mode === "comments" ? "O primeiro comentário da demanda aparecerá aqui." : "A próxima alteração importante aparecerá aqui."}</p>
           </div>
         ) : (
-          visibleItems.map((item) => (
+          activity.items.map((item) => (
             <article
               className={item.itemType === "comment" ? "activity-item comment-item" : "activity-item event-item"}
               key={`${item.itemType}:${item.id}`}
@@ -294,24 +272,23 @@ export function ActivityPanel({ demandId, canComment, compact = false }: { deman
                   {item.editedAt && !item.deletedAt && <em>Editado</em>}
                 </div>
                 {editing?.id === item.id ? (
-                  <ValidatedForm className="comment-edit" onSubmit={saveEdit}>
-                    <textarea name="content" rows={4} maxLength={5000} defaultValue={item.content ?? ""} required />
-                    <div>
-                      <button type="button" className="secondary compact" onClick={() => setEditing(null)}>
-                        Cancelar
-                      </button>
-                      <button className="primary compact" disabled={busy}>
-                        Salvar edição
-                      </button>
-                    </div>
-                  </ValidatedForm>
+                  <CommentComposer key={item.id} initialText={item.content ?? ""} busy={busy}
+                    hasImages={item.images.some((image) => !removedFiles.has(image.id))}
+                    onCancel={() => setEditing(null)} onPublish={(text, images, id) => publish(text, images, id, item)} />
                 ) : item.itemType === "comment" ? (
                   <p className={item.deletedAt ? "comment-deleted" : "comment-text"}>
-                    {item.deletedAt ? "Comentário removido." : item.content}
+                    {item.deletedAt ? "Comentário removido." : item.content || (item.images.some((image) => !removedFiles.has(image.id)) ? null : "Imagem removida das mídias.")}
                   </p>
                 ) : (
                   <p className="event-summary">{item.summary}</p>
                 )}
+                {!item.deletedAt && item.images.some((image) => !removedFiles.has(image.id)) && <div className="comment-images">
+                  {item.images.filter((image) => !removedFiles.has(image.id)).map((image) => <div className="comment-image" key={image.id}>
+                    <button type="button" className="comment-image-open" onClick={() => onView(image.id)} aria-label={"Visualizar " + image.name}>
+                      <img src={previewUrl(demandId, image.id)} alt={image.name} loading="lazy" decoding="async" />
+                    </button>
+                  </div>)}
+                </div>}
                 {item.itemType === "comment" && !item.deletedAt && editing?.id !== item.id && (
                   (item.canEdit || item.canDelete) && <div className="comment-actions"><ActionMenu label={`Opções do comentário de ${item.actorName}`} disabled={busy} items={[
                     ...(item.canEdit ? [{ label: "Editar comentário", onSelect: () => setEditing(item) }] : []),
@@ -326,7 +303,7 @@ export function ActivityPanel({ demandId, canComment, compact = false }: { deman
 
       {activity.nextCursor && (
         <button className="activity-more" disabled={busy} onClick={() => void loadMore()}>
-          {busy ? "Carregando…" : "Carregar atividades anteriores"}
+          {busy ? "Carregando…" : mode === "comments" ? "Carregar comentários anteriores" : "Carregar atividades anteriores"}
         </button>
       )}
     </section>

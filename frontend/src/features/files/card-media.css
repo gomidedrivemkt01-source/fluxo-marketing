@@ -1,0 +1,48 @@
+.top-navigation .workspace.demand-open {
+  padding-bottom: calc(max(108px, var(--card-timer-inset, 0px)) + 20px + env(safe-area-inset-bottom));
+}
+.demand-card-content, .demand-conversation, .activity-body { min-width: 0; }
+.activity-body .comment-text { overflow-wrap: anywhere; }
+.demand-card-content > .back-button { margin-top: 0; }
+.task-drawer { position: relative; }
+.drawer-form-body { align-content: start; grid-auto-rows: max-content; }
+.card-drop-overlay {
+  pointer-events: none; position: fixed; z-index: 80; inset: 12px; display: grid;
+  place-items: center; border: 2px dashed var(--teal-dark); border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+}
+.task-drawer .card-drop-overlay { position: absolute; }
+.card-drop-overlay strong, .card-upload-notice {
+  padding: 12px 18px; border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 4px 18px var(--shadow-color);
+}
+.card-upload-notice {
+  position: fixed; z-index: 78; top: calc(var(--header-height, 80px) + 6px);
+  left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+  max-width: min(90vw, 44rem); overflow-wrap: anywhere; gap: 14px; font-size: .8rem;
+}
+.card-upload-notice button, .comment-image button { cursor: pointer; }
+.card-upload-notice button { border: 0; background: transparent; color: var(--muted); }
+.comment-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.comment-image { position: relative; }
+.comment-image img { display: block; width: 86px; height: 66px; border-radius: 6px; object-fit: contain; background: var(--surface-muted); }
+.comment-image-open { padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.comment-image-remove {
+  position: absolute; right: 1px; top: 1px; width: 24px; height: 24px;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink);
+}
+.demand-conversation .compact-activity { max-height: none; overflow: visible; }
+.demand-conversation .activity-feed { max-height: none; overflow: visible; }
+@media (min-width: 1101px) and (min-height: 620px) {
+  .demand-card-content .demand-conversation { top: calc(var(--header-height, 96px) + 8px); }
+  .demand-conversation .compact-activity {
+    max-height: calc(100dvh - var(--header-height, 96px) - max(96px, var(--card-timer-inset, 0px)) - 24px);
+    overflow-y: auto; scrollbar-width: thin; scroll-padding-block: 10px;
+  }
+}
+@media (max-width: 1100px), (max-height: 619px) {
+  .demand-card-content .demand-conversation { position: static; }
+}
+@media (max-width: 700px) {
+  .top-navigation .workspace.demand-open { padding-bottom: calc(max(145px, var(--card-timer-inset, 0px)) + 20px + env(safe-area-inset-bottom)); }
+}

@@ -5,22 +5,7 @@ import { api, messageFrom } from "../../api";
 import playActionIcon from "../../assets/actions/play.svg";
 import { ActionIcon } from "../../components/ActionIcon";
 
-type DemandFile = {
-  id: string;
-  name: string;
-  contentType: string;
-  sizeBytes: number;
-  sha256: string;
-  uploaderId: string;
-  uploaderName: string;
-  revision: number;
-  canDelete: boolean;
-  isCover: boolean;
-  canSetCover: boolean;
-  isExternal: boolean;
-  sourceLabel: string | null;
-  createdAt: string;
-};
+import { type DemandFile, previewUrl, uploadDemandFiles } from "./media";
 
 type SignedFile = { url: string; expiresAt: string };
 
@@ -71,43 +56,53 @@ function fileIcon(contentType: string) {
   return "DOC";
 }
 
-function previewUrl(demandId: string, fileId: string): string {
-  return `/api/v1/demands/${demandId}/files/${fileId}/preview`;
-}
+type FilesPanelProps = {
+  demandId: string;
+  canManage: boolean;
+  compact?: boolean;
+  viewerOnly?: boolean;
+  refreshKey: number;
+  viewerId: string | null;
+  onView: (id: string | null) => void;
+  onFilesChanged: () => void | Promise<void>;
+  onFileRemoved: (id: string) => void;
+};
 
-export function FilesPanel({ demandId, canManage, compact = false, onFilesChanged }: { demandId: string; canManage: boolean; compact?: boolean; onFilesChanged?: () => void | Promise<void> }) {
+export function FilesPanel({ demandId, canManage, compact = false, viewerOnly = false, refreshKey,
+  viewerId, onView, onFilesChanged, onFileRemoved }: FilesPanelProps) {
   const [files, setFiles] = useState<DemandFile[] | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState({ completed: 0, total: 0 });
   const [busy, setBusy] = useState("");
-  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const loadToken = useRef(0);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const imageFiles = files?.filter((item) => item.contentType.startsWith("image/")) ?? [];
-  const currentImage = viewerIndex === null ? null : imageFiles[viewerIndex] ?? null;
+  const viewerIndex = imageFiles.findIndex((file) => file.id === viewerId);
+  const currentImage = imageFiles[viewerIndex];
 
   async function load() {
+    const token = ++loadToken.current;
     setError("");
     try {
       const loaded = await api<DemandFile[]>(`/demands/${demandId}/files`);
-      setFiles(loaded);
+      if (loadToken.current === token) setFiles(loaded);
     } catch (caught) {
-      setError(messageFrom(caught));
+      if (loadToken.current === token) setError(messageFrom(caught));
     }
   }
 
   useEffect(() => {
-    setFiles(null);
-    setViewerIndex(null);
     void load();
-  }, [demandId]);
+    return () => { loadToken.current++; };
+  }, [demandId, refreshKey]);
 
   useEffect(() => {
-    if (viewerIndex === null) return;
+    if (!currentImage) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setViewerIndex(null);
+      if (event.key === "Escape") onView(null);
       if (event.key === "ArrowLeft") navigate(-1);
       if (event.key === "ArrowRight") navigate(1);
     }
@@ -116,16 +111,14 @@ export function FilesPanel({ demandId, canManage, compact = false, onFilesChange
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [viewerIndex, imageFiles.length]);
+  }, [viewerId, currentImage, imageFiles.length]);
 
   function openViewer(item: DemandFile) {
-    const index = imageFiles.findIndex((image) => image.id === item.id);
-    if (index >= 0) setViewerIndex(index);
+    onView(item.id);
   }
 
   function navigate(direction: -1 | 1) {
-    if (imageFiles.length < 2) return;
-    setViewerIndex((current) => current === null ? null : (current + direction + imageFiles.length) % imageFiles.length);
+    if (imageFiles.length > 1) onView(imageFiles[(viewerIndex + direction + imageFiles.length) % imageFiles.length]?.id ?? null);
   }
 
   function chooseFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -141,21 +134,8 @@ export function FilesPanel({ demandId, canManage, compact = false, onFilesChange
     setError("");
     setUploadProgress({ completed: 0, total: pendingFiles.length });
     try {
-      const created: DemandFile[] = [];
-      const failures: string[] = [];
-      for (const [index, file] of pendingFiles.entries()) {
-        const body = new FormData();
-        body.append("file", file);
-        try {
-          created.push(await api<DemandFile>(`/demands/${demandId}/files`, {
-            method: "POST",
-            body,
-          }));
-        } catch (caught) {
-          failures.push(`${file.name}: ${messageFrom(caught)}`);
-        }
-        setUploadProgress({ completed: index + 1, total: pendingFiles.length });
-      }
+      const { created, failures } = await uploadDemandFiles(demandId, pendingFiles, (completed) =>
+        setUploadProgress({ completed, total: pendingFiles.length }));
       if (created.length) {
         setFiles((current) => [...created.reverse(), ...(current ?? [])]);
         await onFilesChanged?.();
@@ -211,9 +191,10 @@ export function FilesPanel({ demandId, canManage, compact = false, onFilesChange
         body: JSON.stringify({ expectedRevision: item.revision }),
       });
       setFiles((current) => current?.filter((file) => file.id !== item.id) ?? []);
+      onFileRemoved(item.id);
       if (currentImage?.id === item.id) {
         const remaining = imageFiles.filter((image) => image.id !== item.id);
-        setViewerIndex(remaining.length ? Math.min(viewerIndex ?? 0, remaining.length - 1) : null);
+        onView(remaining[Math.min(viewerIndex, remaining.length - 1)]?.id ?? null);
       }
       await onFilesChanged?.();
     } catch (caught) {
@@ -262,11 +243,11 @@ export function FilesPanel({ demandId, canManage, compact = false, onFilesChange
   }
 
   const viewer = currentImage ? (
-    <div className="file-viewer-backdrop" onClick={() => setViewerIndex(null)}>
+    <div className="file-viewer-backdrop" onClick={() => onView(null)}>
       <section className="file-viewer" role="dialog" aria-modal="true" aria-label={`Visualização de ${currentImage.name}`} onClick={(event) => event.stopPropagation()}>
         <header>
-          <div><strong>{currentImage.name}</strong><span>Imagem {(viewerIndex ?? 0) + 1} de {imageFiles.length}</span></div>
-          <button type="button" onClick={() => setViewerIndex(null)} aria-label="Fechar visualização">×</button>
+          <div><strong>{currentImage.name}</strong><span>Imagem {viewerIndex + 1} de {imageFiles.length}</span></div>
+          <button type="button" onClick={() => onView(null)} aria-label="Fechar visualização">×</button>
         </header>
         <div className="file-viewer-stage">
           {imageFiles.length > 1 && <button type="button" className="file-viewer-nav previous" onClick={() => navigate(-1)} aria-label="Imagem anterior">‹</button>}
@@ -285,12 +266,16 @@ export function FilesPanel({ demandId, canManage, compact = false, onFilesChange
     </div>
   ) : null;
 
+  if (viewerOnly) return viewer ?? (
+    <div className="activity-error" role="status">{error || "Esta imagem foi removida das mídias."} <button type="button" onClick={() => onView(null)}>Fechar</button></div>
+  );
+
   if (compact) {
     return (
       <><section className="inline-files">
         <header><div><strong>Arquivos e mídias</strong><span>{files.length ? `${files.length} anexado${files.length === 1 ? "" : "s"}` : "Nenhum anexo"}</span></div>{canManage && <ValidatedForm onSubmit={upload}><label className="inline-file-add"><input ref={inputRef} type="file" accept={acceptedTypes} multiple disabled={busy === "upload"} onChange={chooseFiles} required /><span>＋</span>{selectedLabel}</label>{selectedFiles.length > 0 && <button disabled={busy === "upload"}>{busy === "upload" ? `${uploadProgress.completed}/${uploadProgress.total}` : "Enviar"}</button>}</ValidatedForm>}</header>
         {error && <div className="activity-error">{error}</div>}
-        {files.length > 0 && <div className="inline-file-grid">{files.slice(0, 8).map((item) => { const image = item.contentType.startsWith("image/"); return <button type="button" key={item.id} onClick={() => image ? openViewer(item) : void download(item)} title={image ? `Visualizar ${item.name}` : `Baixar ${item.name}`}><span>{image ? <img src={previewUrl(demandId, item.id)} alt="" loading="lazy" /> : fileIcon(item.contentType)}</span><small>{item.name}</small></button>; })}</div>}
+        {files.length > 0 && <div className="inline-file-grid">{files.map((item) => { const image = item.contentType.startsWith("image/"); return <button type="button" key={item.id} onClick={() => image ? openViewer(item) : void download(item)} title={image ? `Visualizar ${item.name}` : `Baixar ${item.name}`}><span>{image ? <img src={previewUrl(demandId, item.id)} alt="" loading="lazy" /> : fileIcon(item.contentType)}</span><small>{item.name}</small></button>; })}</div>}
       </section>{viewer}</>
     );
   }

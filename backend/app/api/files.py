@@ -5,6 +5,8 @@ import mimetypes
 import re
 import unicodedata
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -12,7 +14,6 @@ from fastapi import APIRouter, Depends, File, UploadFile, status
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.responses import FileResponse, RedirectResponse, Response
 
@@ -274,16 +275,59 @@ async def upload_file(
 ) -> DemandFileOut:
     require_any_permission(principal, "demands:write", "demands:work")
     demand = _get_demand(db, demand_id, principal)
+    async with attachment_transaction(db, storage) as paths:
+        item = await store_attachment(demand, file, principal, db, settings, storage, paths)
+    db.refresh(item)
+    return _file_out(item, principal.profile, principal)
+
+
+@asynccontextmanager
+async def attachment_transaction(
+    db: Session, storage: LocalStorageGateway
+) -> AsyncIterator[list[str]]:
+    paths: list[str] = []
+    try:
+        yield paths
+        db.commit()
+    except BaseException:
+        db.rollback()
+        for path in paths:
+            try:
+                await storage.remove(path)
+            except (ApiError, OSError):
+                logger.exception(
+                    "Falha ao remover arquivo de um upload interrompido", extra={"path": path}
+                )
+        raise
+
+
+async def store_attachment(
+    demand: Demand,
+    file: UploadFile,
+    principal: Principal,
+    db: Session,
+    settings: Settings,
+    storage: LocalStorageGateway,
+    paths: list[str],
+    *,
+    comment_id: uuid.UUID | None = None,
+) -> DemandFile:
     original_name, content_type, safe_name = normalize_upload(file.filename, file.content_type)
+    if comment_id is not None and not content_type.startswith("image/"):
+        raise ApiError(
+            422, "comment_image_required", "Cole uma imagem PNG, JPEG, GIF, WebP ou TIFF."
+        )
     contents, sha256 = await read_upload(file, settings.storage_max_file_size)
     object_path = f"{demand.organization_id}/{demand.id}/{uuid.uuid4().hex}/{safe_name}"
 
+    paths.append(object_path)
     await storage.upload(object_path, contents, content_type)
 
     item = DemandFile(
         organization_id=demand.organization_id,
         demand_id=demand.id,
         uploaded_by=principal.profile.id,
+        comment_id=comment_id,
         original_name=original_name,
         storage_bucket=storage.bucket,
         storage_path=object_path,
@@ -291,42 +335,30 @@ async def upload_file(
         size_bytes=len(contents),
         sha256=sha256,
     )
-    try:
-        db.add(item)
-        db.flush()
-        db.add(
-            DemandUpdate(
-                demand_id=demand.id,
-                created_by=principal.profile.id,
-                kind="FILE_ATTACHED",
-                summary=f"{original_name} foi anexado à demanda.",
-                payload={"fileId": str(item.id), "sizeBytes": len(contents)},
-            )
+    db.add(item)
+    db.flush()
+    db.add(
+        DemandUpdate(
+            demand_id=demand.id,
+            created_by=principal.profile.id,
+            kind="FILE_ATTACHED",
+            summary=f"{original_name} foi anexado à demanda.",
+            payload={"fileId": str(item.id), "sizeBytes": len(contents)},
         )
-        db.add(
-            _audit(
-                principal,
-                "DEMAND_FILE_UPLOADED",
-                {
-                    "demandId": str(demand.id),
-                    "fileId": str(item.id),
-                    "sha256": sha256,
-                    "sizeBytes": len(contents),
-                },
-            )
+    )
+    db.add(
+        _audit(
+            principal,
+            "DEMAND_FILE_UPLOADED",
+            {
+                "demandId": str(demand.id),
+                "fileId": str(item.id),
+                "sha256": sha256,
+                "sizeBytes": len(contents),
+            },
         )
-        db.commit()
-        db.refresh(item)
-    except SQLAlchemyError:
-        db.rollback()
-        try:
-            await storage.remove(object_path)
-        except (ApiError, OSError):
-            logger.exception(
-                "Falha ao remover objeto órfão do Storage", extra={"path": object_path}
-            )
-        raise
-    return _file_out(item, principal.profile, principal)
+    )
+    return item
 
 
 @router.post(
