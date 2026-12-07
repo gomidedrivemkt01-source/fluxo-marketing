@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useViewState } from "../features/focus/viewState";
+import { demandCategoryOptions, matchesDemandCategory } from "../features/focus/categoryFilter";
 import { dayKey } from "../features/overview/overview";
 import {
   deliveryLabels,
@@ -186,16 +187,7 @@ export default function CalendarPage({
   const filtersId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
-  const categoryOptions = useMemo(() => {
-    const options = new Map(categories.map((item) => [item.id, item.name]));
-    // Include categories still used by cards even if their catalog entry was deactivated.
-    demands.forEach((demand) => {
-      if (demand.categoryId && !options.has(demand.categoryId)) {
-        options.set(demand.categoryId, demand.categoryName ?? "Categoria desativada");
-      }
-    });
-    return [...options].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
-  }, [categories, demands]);
+  const categoryOptions = useMemo(() => demandCategoryOptions(categories, demands), [categories, demands]);
   const filtered = useMemo(
     () =>
       demands.filter((demand) => {
@@ -205,9 +197,6 @@ export default function CalendarPage({
           (company === "UNASSIGNED"
             ? !demand.primaryCompanyId
             : demand.primaryCompanyId === company);
-        const matchesCategory =
-          category === "ALL" ||
-          (category === "UNASSIGNED" ? !demand.categoryId : demand.categoryId === category);
         const matchesAssignee =
           assignee === "ALL" ||
           (assignee === "UNASSIGNED" ? !demand.assigneeId : demand.assigneeId === assignee);
@@ -218,7 +207,7 @@ export default function CalendarPage({
             .includes(needle);
         return (
           matchesCompany &&
-          matchesCategory &&
+          matchesDemandCategory(demand.categoryId, category) &&
           matchesAssignee &&
           (status === "ALL" ||
             (status === "OPEN" ? demand.status !== "COMPLETED" : demand.status === status)) &&

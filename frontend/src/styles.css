@@ -732,7 +732,8 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .view-menu > div button { display: flex; gap: 9px; align-items: center; min-height: 38px; padding: 0 11px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; text-align: left; font-size: .65rem; font-weight: 800; }
 .view-menu > div button:hover, .view-menu > div button.active { color: var(--teal-dark); background: var(--surface-hover); }
 .view-icon { width: 12px; height: 12px; opacity: .78; }
-.work-filter-panel { display: grid; grid-template-columns: repeat(6, minmax(110px, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface-soft); animation: filter-panel-in .16s ease-out; }
+.work-filter-panel { display: grid; grid-template-columns: repeat(var(--filter-columns, 5), minmax(0, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface-soft); animation: filter-panel-in .16s ease-out; }
+.work-filter-panel:has(.assignee-options) { --filter-columns: 7; }
 .work-filter-panel > label, .assignee-options { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .work-filter-panel > label > span, .assignee-options > span { color: var(--muted); font-size: .52rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .work-filter-panel select { min-width: 0; height: 28px; padding: 0; border: 0; outline: 0; color: var(--ink); background: var(--surface); font: inherit; font-size: .67rem; font-weight: 700; }
@@ -1465,6 +1466,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 }
 
 @media (min-width: 851px) {
+  .work-filter-panel { max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain; }
   .workspace:has(> .work-control.gallery-active), .workspace:has(> .work-control.personal-kanban-active) { display: flex; overflow: hidden; flex-direction: column; height: 100dvh; min-height: 0; }
   .work-control.gallery-active, .work-control.personal-kanban-active { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
   .work-control.gallery-active > :not(.work-results), .work-control.personal-kanban-active > :not(.work-results) { flex: 0 0 auto; }
@@ -1607,9 +1609,10 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .waiting-steps i { display: none; }
   .welcome { min-height: 220px; }
   .work-toolbar { padding: 12px; }
-  .work-toolbar-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
-  .compact-focus { min-width: 0; }
+  .work-toolbar-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compact-focus { grid-column: 1 / -1; grid-template-columns: 17px minmax(0, 1fr); }
   .compact-focus select { width: 100%; }
+  .work-toolbar-actions .view-menu > summary { width: 100%; }
   .filter-toggle, .view-menu > summary { padding: 0 10px; }
   .work-filter-panel { grid-template-columns: 1fr; padding: 12px; }
   .assignee-options, .compact-saved-views, .filter-panel-actions { grid-column: 1; }

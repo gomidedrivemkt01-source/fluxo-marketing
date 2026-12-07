@@ -3,6 +3,7 @@ import type { FocusView } from "./focus";
 export type SavedViewFilters = {
   query: string;
   companyId: string;
+  categoryId?: string;
   status: string;
   priority: string;
   focusView: FocusView;
@@ -26,6 +27,7 @@ export function buildSavedView(
     name: cleanName,
     query: filters.query.trim().slice(0, 120),
     companyId: filters.companyId,
+    categoryId: filters.categoryId ?? "ALL",
     status: filters.status,
     priority: filters.priority,
     focusView: filters.focusView,

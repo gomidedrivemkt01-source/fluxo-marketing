@@ -42,7 +42,8 @@ def test_preferences_accept_focus_views() -> None:
                 "status": "ALL",
                 "priority": "URGENT",
                 "focusView": "today",
-            }
+            },
+            {"id": "videos", "name": "Somente vídeos", "categoryId": "video"},
         ],
         personalColumns=[
             {"id": "fila", "name": "  Minha fila  ", "color": "#0F766E"},
@@ -68,6 +69,8 @@ def test_preferences_accept_focus_views() -> None:
     )
     assert preferences.focus_view == "today"
     assert preferences.saved_views[0].name == "Urgentes hoje"
+    assert preferences.saved_views[0].category_id == "ALL"
+    assert preferences.saved_views[1].category_id == "video"
     assert preferences.personal_columns[0].name == "Minha fila"
     assert preferences.personal_placements["demand-id"] == "fazendo"
     assert preferences.active_theme_id == "tema-azul"

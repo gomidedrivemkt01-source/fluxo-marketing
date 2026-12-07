@@ -31,6 +31,7 @@ import { buildSavedView, type SavedView, type SavedViewFilters } from "./feature
 import { ValidatedForm } from "./components/ValidatedForm";
 import { ActionMenu } from "./components/ActionMenu";
 import { useViewState } from "./features/focus/viewState";
+import { demandCategoryOptions, matchesDemandCategory } from "./features/focus/categoryFilter";
 import { WarningReview } from "./components/WarningReview";
 import { GlobalTimer } from "./features/time/GlobalTimer";
 import { WorkspaceHeader, type NavigationGroup } from "./components/WorkspaceHeader";
@@ -558,11 +559,12 @@ function PersonalColumnsModal({ preferences, onClose, onSave }: { preferences: V
   </section></div>;
 }
 
-function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit, onOpen, onPreferenceChange, onCalendar }: {
+function WorkBoard({ demands, stages, people, companies, categories, profile, mine, canEdit, onOpen, onPreferenceChange, onCalendar }: {
   demands: Demand[];
   stages: WorkflowStage[];
   people: Person[];
   companies: Company[];
+  categories: Category[];
   profile: Profile | null;
   mine: boolean;
   canEdit: boolean;
@@ -578,12 +580,13 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
     { id: "done", name: "Concluído", color: "#15803D" },
   ];
   const [filters, setFilters] = useViewState(profile?.profileId ?? "", mine ? "my-work" : "demands", {
-    query: "", status: "ALL", company: "ALL", assignees: [] as string[], priority: "ALL", stage: "ALL",
+    query: "", status: "ALL", company: "ALL", category: "ALL", assignees: [] as string[], priority: "ALL", stage: "ALL",
   });
-  const { query, status, company, assignees, priority, stage } = filters;
+  const { query, status, company, category, assignees, priority, stage } = filters;
   const setQuery = (query: string) => setFilters((current) => ({ ...current, query }));
   const setStatus = (status: string) => setFilters((current) => ({ ...current, status }));
   const setCompany = (company: string) => setFilters((current) => ({ ...current, company }));
+  const setCategory = (category: string) => setFilters((current) => ({ ...current, category }));
   const setPriority = (priority: string) => setFilters((current) => ({ ...current, priority }));
   const setStage = (stage: string) => setFilters((current) => ({ ...current, stage }));
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -606,6 +609,8 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
     themeProfiles: [],
   };
   const counts = useMemo(() => profile ? focusCounts(demands, profile.profileId, profile.timezone) : null, [demands, profile]);
+  const categoryOptions = useMemo(() => demandCategoryOptions(categories, demands), [categories, demands]);
+  const categoryLabel = category === "ALL" ? "Todas as categorias" : category === "UNASSIGNED" ? "Sem categoria" : categoryOptions.find(([id]) => id === category)?.[1];
   const stageNames = useMemo(() => [...new Set(stages.filter((item) => item.active).map((item) => item.name))].sort((a, b) => a.localeCompare(b, "pt-BR")), [stages]);
   const visible = useMemo(() => demands.filter((demand) => {
     const needle = query.trim().toLocaleLowerCase("pt-BR");
@@ -615,21 +620,22 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
     return demand.status !== "COMPLETED" && (!mine || Boolean(profile && matchesFocus(demand, preferences.focusView, profile.profileId, profile.timezone)))
       && (status === "ALL" || demand.status === status)
       && (company === "ALL" || demand.primaryCompanyId === company)
+      && matchesDemandCategory(demand.categoryId, category)
       && matchesAssignee
       && (priority === "ALL" || demand.priority === priority)
       && (stage === "ALL" || demand.stageName === stage)
       && (!needle || `${demand.publicId} ${demand.title} ${demand.companyName ?? ""} ${demand.assigneeName ?? ""}`.toLocaleLowerCase("pt-BR").includes(needle));
-  }), [demands, mine, profile, preferences.focusView, status, company, assignees, priority, stage, query]);
+  }), [demands, mine, profile, preferences.focusView, status, company, category, assignees, priority, stage, query]);
   const personalColumns = preferences.personalColumns.length ? preferences.personalColumns : defaultColumns;
   const placements = preferences.personalPlacements;
-  const currentFilters: SavedViewFilters = { query, companyId: company, status, priority, focusView: preferences.focusView };
-  const activeSavedId = stage === "ALL" ? preferences.savedViews.find((view) => view.query === query.trim() && view.companyId === company && view.status === status && view.priority === priority && view.focusView === preferences.focusView)?.id : undefined;
-  const activeFilterCount = (company !== "ALL" ? 1 : 0) + (status !== "ALL" ? 1 : 0) + (priority !== "ALL" ? 1 : 0) + (stage !== "ALL" ? 1 : 0) + assignees.length;
+  const currentFilters: SavedViewFilters = { query, companyId: company, categoryId: category, status, priority, focusView: preferences.focusView };
+  const activeSavedId = stage === "ALL" ? preferences.savedViews.find((view) => view.query === query.trim() && view.companyId === company && (view.categoryId ?? "ALL") === category && view.status === status && view.priority === priority && view.focusView === preferences.focusView)?.id : undefined;
+  const activeFilterCount = [company, category, status, priority, stage].filter((value) => value !== "ALL").length + assignees.length;
   const currentFocus = focusOptions.find((item) => item.id === preferences.focusView) ?? focusOptions[0]!;
   const galleryActive = !mine && preferences.demandView === "kanban";
   const personalKanbanActive = mine && preferences.demandView === "kanban";
 
-  useEffect(() => { setVisibleLimit(48); }, [query, status, company, assignees, priority, stage, mine, preferences.focusView]);
+  useEffect(() => { setVisibleLimit(48); }, [query, status, company, category, assignees, priority, stage, mine, preferences.focusView]);
   useEffect(() => {
     if (!galleryActive || visibleLimit >= visible.length || !loadMoreRef.current) return;
     const observer = new IntersectionObserver((entries) => {
@@ -662,6 +668,7 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
   function applySavedView(view: SavedView) {
     setQuery(view.query);
     setCompany(view.companyId);
+    setCategory(view.categoryId ?? "ALL");
     setStatus(view.status);
     setPriority(view.priority);
     setStage("ALL");
@@ -671,6 +678,7 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
   function clearFilters() {
     setQuery("");
     setCompany("ALL");
+    setCategory("ALL");
     setStatus("ALL");
     setPriority("ALL");
     setStage("ALL");
@@ -721,6 +729,12 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
     </div>
     {filtersOpen && <div className="work-filter-panel">
       <label><span>Empresa</span><select aria-label="Empresa" value={company} onChange={(event) => setCompany(event.target.value)}><option value="ALL">Todas</option>{companies.map((item) => <option value={item.id} key={item.id}>{item.shortName}</option>)}</select></label>
+      <label><span>Categoria</span><select aria-label="Categoria" value={category} onChange={(event) => setCategory(event.target.value)}>
+        <option value="ALL">Todas as categorias</option>
+        <option value="UNASSIGNED">Sem categoria</option>
+        {categoryOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        {!categoryLabel && <option value={category}>Categoria indisponível</option>}
+      </select></label>
       {!mine && <div className="assignee-options"><span>Responsáveis</span><div><label><input type="checkbox" checked={assignees.includes("UNASSIGNED")} onChange={() => toggleAssignee("UNASSIGNED")} /> Sem responsável</label>{people.map((person) => <label key={person.id}><input type="checkbox" checked={assignees.includes(person.id)} onChange={() => toggleAssignee(person.id)} /> {person.name}</label>)}</div></div>}
       <label><span>Situação</span><select aria-label="Situação" value={status} onChange={(event) => setStatus(event.target.value)}><option value="ALL">Todas</option>{Object.entries(statusNames).filter(([value]) => value !== "COMPLETED").map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
       <label><span>Prioridade</span><select aria-label="Prioridade" value={priority} onChange={(event) => setPriority(event.target.value)}><option value="ALL">Todas</option>{Object.entries(priorityNames).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
@@ -730,7 +744,7 @@ function WorkBoard({ demands, stages, people, companies, profile, mine, canEdit,
     </div>}
     {mine && preferences.demandView === "kanban" && <div className="scope-note"><strong>Organização pessoal</strong><span>Mova os cards entre suas colunas sem alterar o workflow compartilhado.</span></div>}
     <div className="work-results">{!visible.length ? <div className="empty-state"><span>⌕</span><h3>Nenhuma demanda encontrada</h3><p>Ajuste os filtros para ampliar o resultado.</p></div> : mine ? personalBoard : preferences.demandView === "kanban" ? gallery : flatList}</div>
-    {showSaveView && <SaveViewModal filters={currentFilters} onClose={() => setShowSaveView(false)} onSave={saveCurrentView} />}
+    {showSaveView && <SaveViewModal filters={currentFilters} categoryLabel={categoryLabel ?? "Categoria indisponível"} onClose={() => setShowSaveView(false)} onSave={saveCurrentView} />}
     {showColumns && <PersonalColumnsModal preferences={preferences} onClose={() => setShowColumns(false)} onSave={onPreferenceChange} />}
   </section>;
 }
@@ -749,7 +763,7 @@ function NavIcon({ src }: { src: string }) {
   return <ThemeIcon src={src} className="nav-icon" />;
 }
 
-function SaveViewModal({ filters, onClose, onSave }: { filters: SavedViewFilters; onClose: () => void; onSave: (name: string) => void }) {
+function SaveViewModal({ filters, categoryLabel, onClose, onSave }: { filters: SavedViewFilters; categoryLabel: string; onClose: () => void; onSave: (name: string) => void }) {
   const [error, setError] = useState("");
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
@@ -757,7 +771,7 @@ function SaveViewModal({ filters, onClose, onSave }: { filters: SavedViewFilters
     catch (caught) { setError(messageFrom(caught)); }
   }
   const focusLabel = focusOptions.find((item) => item.id === filters.focusView)?.label ?? "Todos";
-  return <div className="modal-backdrop" role="presentation"><section className="form-modal compact-modal saved-view-modal" role="dialog" aria-modal="true" aria-labelledby="saved-view-title"><header className="modal-head"><div><span className="eyebrow dark">Preferência pessoal</span><h2 id="saved-view-title">Salvar visão</h2></div><button className="icon-button" onClick={onClose} aria-label="Fechar">×</button></header><ValidatedForm className="modal-form" onSubmit={submit}>{error && <Notice>{error}</Notice>}<Field label="Nome da visão" name="name" autoFocus minLength={2} maxLength={40} placeholder="Ex.: Urgentes de hoje" required /><div className="saved-view-summary"><strong>Filtros que serão lembrados</strong><span>Foco: {focusLabel}</span><span>Busca: {filters.query || "qualquer texto"}</span><span>Situação e prioridade: {statusNames[filters.status] ?? "todas"} · {priorityNames[filters.priority] ?? "todas"}</span></div><footer className="form-actions"><button className="secondary compact" type="button" onClick={onClose}>Cancelar</button><button className="primary action-primary">Salvar visão</button></footer></ValidatedForm></section></div>;
+  return <div className="modal-backdrop" role="presentation"><section className="form-modal compact-modal saved-view-modal" role="dialog" aria-modal="true" aria-labelledby="saved-view-title"><header className="modal-head"><div><span className="eyebrow dark">Preferência pessoal</span><h2 id="saved-view-title">Salvar visão</h2></div><button className="icon-button" onClick={onClose} aria-label="Fechar">×</button></header><ValidatedForm className="modal-form" onSubmit={submit}>{error && <Notice>{error}</Notice>}<Field label="Nome da visão" name="name" autoFocus minLength={2} maxLength={40} placeholder="Ex.: Urgentes de hoje" required /><div className="saved-view-summary"><strong>Filtros que serão lembrados</strong><span>Foco: {focusLabel}</span><span>Categoria · {categoryLabel}</span><span>Busca: {filters.query || "qualquer texto"}</span><span>Situação e prioridade: {statusNames[filters.status] ?? "todas"} · {priorityNames[filters.priority] ?? "todas"}</span></div><footer className="form-actions"><button className="secondary compact" type="button" onClick={onClose}>Cancelar</button><button className="primary action-primary">Salvar visão</button></footer></ValidatedForm></section></div>;
 }
 
 function ManualDemandModal({ companies, categories, workflows, people, stages, onClose, onCreated }: { companies: Company[]; categories: Category[]; workflows: Workflow[]; people: Person[]; stages: WorkflowStage[]; onClose: () => void; onCreated: (demand: Demand) => void }) {
@@ -1404,7 +1418,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else if (pageLoading) content = <section className="panel feature-loading route-loading"><span className="loader" /><p>Carregando {pageTitles[page].toLocaleLowerCase("pt-BR")}…</p></section>;
   else if (pageLoadError) content = <section className="panel route-load-error"><h3>Não foi possível carregar esta página</h3><p>{pageLoadError}</p><button className="primary compact" type="button" onClick={() => void loadRouteData(page, true).catch(() => undefined)}>Tentar novamente</button></section>;
   else if (page === "overview") content = <OverviewRoute onOpenId={(id) => void openDemandById(id)} warningDays={deadlineWarningDays} key={profile?.profileId} demands={demands} profileId={profile?.profileId ?? ""} timeZone={profile?.timezone ?? "America/Sao_Paulo"} canViewTeam={canManage} canCreate={canCreate} onOpen={openDemand} onCreate={() => void openCreateDemand()} />;
-  else if (page === "demands" || page === "my-work") content = <WorkBoard key={`${profile?.profileId}:${page}`} demands={demands} stages={stages} people={people} companies={companies} profile={profile} mine={page === "my-work"} canEdit={canCreate} onOpen={page === "my-work" ? setDrawerDemand : openDemand} onPreferenceChange={savePreferences} onCalendar={() => go("calendar")} />;
+  else if (page === "demands" || page === "my-work") content = <WorkBoard key={`${profile?.profileId}:${page}`} demands={demands} stages={stages} people={people} companies={companies} categories={categories} profile={profile} mine={page === "my-work"} canEdit={canCreate} onOpen={page === "my-work" ? setDrawerDemand : openDemand} onPreferenceChange={savePreferences} onCalendar={() => go("calendar")} />;
   else if (page === "calendar") content = <CalendarRoute key={profile?.profileId} profileId={profile?.profileId ?? ""} timeZone={profile?.timezone ?? "America/Sao_Paulo"} covered={Boolean(drawerDemand)} companies={companies} categories={categories} people={people} onOpen={(id) => void openDemandById(id, true)} />;
   else if (page === "bulk-demands") content = <BulkDemandsRoute canCreate={canCreate} onCreated={() => { for (const target of ["demands", "my-work", "overview", "calendar"] as WorkspacePage[]) loadedPages.current.delete(target); }} onShowDemands={() => go("demands")} />;
   else if (page === "companies") content = <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow dark">Cadastros ativos</span><h3>Empresas atendidas</h3></div>{canManage && <button className="small-button" onClick={() => setCatalogModal({ kind: "company" })}>+ Nova empresa</button>}</div>{companies.length ? <div className="entity-cards">{companies.map((company) => <article key={company.id}><i style={{ background: company.color }} /><div><strong>{company.name}</strong><span>{company.shortName} · {company.code}</span><p>{company.description || "Sem descrição cadastrada."}</p></div>{canManage && <div className="entity-actions"><button className="table-action" onClick={() => setCatalogModal({ kind: "company", item: company })}>Editar</button><button className="table-action danger-text" disabled={removingCompany === company.id} onClick={() => void removeCompany(company)}>{removingCompany === company.id ? "Excluindo…" : "Excluir"}</button></div>}</article>)}</div> : <div className="empty-state"><span>▦</span><h3>Nenhuma empresa cadastrada</h3></div>}</section>;

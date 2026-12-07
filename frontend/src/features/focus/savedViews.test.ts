@@ -7,6 +7,7 @@ describe("buildSavedView", () => {
     expect(buildSavedView("view-1", "  Urgentes   hoje ", {
       query: "  campanha  ",
       companyId: "company-1",
+      categoryId: "reels",
       status: "IN_PROGRESS",
       priority: "URGENT",
       focusView: "today",
@@ -15,6 +16,7 @@ describe("buildSavedView", () => {
       name: "Urgentes hoje",
       query: "campanha",
       companyId: "company-1",
+      categoryId: "reels",
       status: "IN_PROGRESS",
       priority: "URGENT",
       focusView: "today",

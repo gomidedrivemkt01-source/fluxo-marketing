@@ -81,6 +81,7 @@ class SavedViewUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=40)
     query: str = Field(default="", max_length=120)
     company_id: str = Field(default="ALL", alias="companyId", max_length=40)
+    category_id: str = Field(default="ALL", alias="categoryId", max_length=40)
     status: Literal[
         "ALL",
         "WAITING_EXECUTION",
@@ -327,6 +328,7 @@ def update_my_preferences(
                 "name": view.name,
                 "query": view.query,
                 "companyId": view.company_id,
+                "categoryId": view.category_id,
                 "status": view.status,
                 "priority": view.priority,
                 "focusView": view.focus_view,
