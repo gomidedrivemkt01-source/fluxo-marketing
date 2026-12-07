@@ -2,7 +2,7 @@ import asyncio
 import logging
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
+from starlette.routing import Route
 
 from app.api.analytics import router as analytics_router
 from app.api.bulk_demands import router as bulk_demands_router
@@ -39,6 +40,9 @@ from app.api.work_content import demand_router as work_demand_router
 from app.api.workspace import router as workspace_router
 from app.auth.router import router as auth_router
 from app.core.config import get_settings
+from app.mcp_oauth import router as mcp_oauth_router
+from app.mcp_oauth import transport_available
+from app.mcp_server import McpEndpoint, create_mcp_app
 from app.retention import retention_loop
 
 settings = get_settings()
@@ -46,15 +50,23 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     retention_task = (
         asyncio.create_task(retention_loop()) if settings.retention_scheduler_enabled else None
     )
-    yield
-    if retention_task is not None:
-        retention_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await retention_task
+    try:
+        async with AsyncExitStack() as stack:
+            application.state.mcp = None
+            if transport_available():
+                mcp = create_mcp_app()
+                await stack.enter_async_context(mcp.router.lifespan_context(mcp))
+                application.state.mcp = mcp
+            yield
+    finally:
+        if retention_task is not None:
+            retention_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await retention_task
 
 
 app = FastAPI(
@@ -91,6 +103,9 @@ async def request_context(request: Request, call_next: RequestResponseEndpoint) 
     response.headers["Server-Timing"] = f"app;dur={elapsed_ms:.1f}"
     if request.url.path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif (request.url.path in {"/mcp", "/connect/chatgpt"} or request.url.path.startswith(("/oauth/", "/api/v1/integrations/"))):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
     elif not request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-cache"
     if elapsed_ms >= 750:
@@ -195,6 +210,8 @@ app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(performance_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(workspace_router, prefix="/api/v1")
+app.include_router(mcp_oauth_router)
+app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))
 
 
 @app.get("/health", include_in_schema=False)

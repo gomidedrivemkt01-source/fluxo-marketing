@@ -3,7 +3,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from app.core.security import hash_session_token, new_session_token
 from app.models import (
     AppSession,
     AuditEvent,
+    McpGrant,
     Membership,
     MembershipStatus,
     Organization,
@@ -285,6 +286,7 @@ class SessionService:
     def revoke(self, principal: Principal, *, all_sessions: bool = False) -> None:
         values = {"revoked_at": utc_now()}
         if all_sessions:
+            self.db.execute(delete(McpGrant).where(McpGrant.membership_id == principal.membership.id))
             self.db.execute(
                 update(AppSession)
                 .where(

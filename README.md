@@ -34,6 +34,8 @@ A política inicial verifica a cada 60 dias as demandas concluídas sem alteraç
 
 ## Implantação (Docker)
 
+Para habilitar consultas às demandas em uma conversa, consulte o [guia de conexão com o ChatGPT](docs/conectar-chatgpt.md).
+
 A plataforma roda com três serviços em `docker-compose.yml`: `app` (frontend + API na porta 8000),
 `db` (PostgreSQL 17) e `backup` (dump diário do banco e dos anexos em `backups/`).
 Não há dependência de Supabase nem de servidor de e-mail.

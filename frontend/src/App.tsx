@@ -4,6 +4,7 @@ import type React from "react";
 import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
 
 const WorkspaceApp = lazy(() => import("./WorkspaceApp"));
+const ChatGPTConsent = lazy(() => import("./features/integrations/ChatGPTConnection").then(module => ({ default: module.ChatGPTConsent })));
 type Page = "login" | "register" | "forgot";
 function Brand() {
   return (
@@ -148,7 +149,9 @@ export default function App() {
   if (session?.mustChangePassword) return <ForcedPasswordChange onSession={setSession} logout={logout} />;
   if (session?.state === "pending_approval") return <Pending session={session} logout={logout} />;
   if (session?.state === "suspended") return <main className="waiting-page"><div className="waiting-card"><Brand /><h1>Acesso suspenso</h1><p>Fale com um administrador da plataforma para revisar seu acesso.</p><button className="secondary" onClick={logout}>Sair</button></div></main>;
-  if (session?.state === "active") return <Suspense fallback={<main className="loading-page"><Brand /><span className="loader" aria-label="Carregando área de trabalho" /></main>}><WorkspaceApp session={session} logout={logout} onSession={setSession} /></Suspense>;
+  if (session?.state === "active") return <Suspense fallback={<main className="loading-page"><Brand /><span className="loader" aria-label="Carregando área de trabalho" /></main>}>
+    {window.location.pathname === "/connect/chatgpt" ? <ChatGPTConsent name={session.name} email={session.email} /> : <WorkspaceApp session={session} logout={logout} onSession={setSession} />}
+  </Suspense>;
   if (page === "register") return <Register go={setPage} onSession={setSession} />;
   if (page === "forgot") return <Forgot go={setPage} />;
   return <Login onSession={setSession} go={setPage} />;

@@ -4,7 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.api.access import require_active, require_permission
@@ -16,6 +16,7 @@ from app.database import get_db
 from app.models import (
     AppSession,
     AuditEvent,
+    McpGrant,
     Membership,
     MembershipStatus,
     PermissionRole,
@@ -689,6 +690,7 @@ def update_user_access(
     membership.suspended_at = utc_now() if membership.status == MembershipStatus.SUSPENDED else None
     membership.revision += 1
     if membership.status == MembershipStatus.SUSPENDED:
+        db.execute(delete(McpGrant).where(McpGrant.membership_id == membership.id))
         db.execute(
             update(AppSession)
             .where(

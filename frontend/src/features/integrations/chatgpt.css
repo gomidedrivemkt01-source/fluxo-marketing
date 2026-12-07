@@ -1,0 +1,11 @@
+.chatgpt-connection { padding: 1.35rem; margin-block-start: 1rem; display: grid; gap: 1rem; }
+.chatgpt-connection-heading { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: start; }
+.chatgpt-connection h3, .chatgpt-connection p { margin: 0; }
+.chatgpt-connection-heading p { margin-top: .35rem; }
+.chatgpt-connection summary { cursor: pointer; font-weight: 600; }
+.chatgpt-connection details > :not(summary) { margin-block: .85rem; }
+.chatgpt-connection .field { max-width: 42rem; }
+.chatgpt-account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.chatgpt-connection ol, .chatgpt-consent ul { padding-inline-start: 1.35rem; line-height: 1.65; }
+.chatgpt-consent { max-width: min(31rem, 100%); text-align: start; }
+.chatgpt-consent .consent-account { overflow-wrap: anywhere; font-weight: 600; }

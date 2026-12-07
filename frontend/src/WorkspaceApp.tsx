@@ -2,6 +2,7 @@ import { type CSSProperties, FormEvent, lazy, Suspense, useEffect, useMemo, useR
 import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
 import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
+import { ChatGPTConnection } from "./features/integrations/ChatGPTConnection";
 import accessIcon from "./assets/navigation/access.svg";
 import calendarIcon from "./assets/navigation/calendar.svg";
 import categoriesIcon from "./assets/navigation/categories.svg";
@@ -441,7 +442,10 @@ function pageFromLocation(): WorkspacePage {
 }
 
 function pageUrl(page: WorkspacePage): string {
-  return `/${page}${window.location.search}`;
+  const params = new URLSearchParams(window.location.search);
+  params.delete("card");
+  const query = params.toString();
+  return `/${page}${query ? "?" + query : ""}`;
 }
 
 function preloadPageModule(page: WorkspacePage): void {
@@ -1307,6 +1311,26 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   useEffect(() => { setError(""); void loadRouteData(page).catch(() => undefined); }, [page]);
   useEffect(() => { void loadPageData(page).catch((caught) => setError(messageFrom(caught))); }, [page, session.role]);
   useEffect(() => {
+    if (page !== "demands") return;
+    let pending: AbortController | undefined;
+    function openLinkedCard() {
+      pending?.abort();
+      const id = new URLSearchParams(window.location.search).get("card");
+      if (window.location.pathname !== "/demands" || !id) return;
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+        setError("O link desta demanda é inválido."); return;
+      }
+      const request = new AbortController();
+      pending = request;
+      void api<Demand>(`/demands/${id}`, { signal: request.signal })
+        .then(card => { if (!request.signal.aborted) { setSelectedDemandTab("overview"); setSelectedDemand(card); } })
+        .catch(caught => { if (!request.signal.aborted) setError(messageFrom(caught)); });
+    }
+    openLinkedCard();
+    window.addEventListener("popstate", openLinkedCard);
+    return () => { pending?.abort(); window.removeEventListener("popstate", openLinkedCard); };
+  }, [page]);
+  useEffect(() => {
     const legacyRoute = window.location.hash && workspacePages.includes(window.location.hash.replace(/^#\/?/, "").split("/")[0] as WorkspacePage);
     if (legacyRoute || window.location.pathname === "/") go(page, true);
     const listener = () => {
@@ -1389,7 +1413,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else if (page === "intelligence") content = <section className="panel page-panel"><div className="intelligence-hero"><div><span className="beta-chip">Beta</span><h3>Importação assistida de Dailys</h3><p>Envie um JSON analisado e escolha, item por item, qual card receberá a informação. Nenhuma alteração é aplicada sem sua revisão.</p></div>{canManage && <button className="primary action-primary" onClick={() => { setResumeImport(null); setShowImport(true); }}>Importar JSON</button>}</div>{imports.length ? <div className="table-wrap"><table><thead><tr><th>Relatório</th><th>Progresso</th><th>Situação</th><th>Ação</th></tr></thead><tbody>{imports.map((item) => <tr key={item.id}><td><strong>{item.sourceLabel}</strong><small className="table-subtitle">{item.filename}</small></td><td>{item.reviewedItems} de {item.totalItems}</td><td><span className={`import-state ${item.state}`}>{item.state === "applied" ? "Aplicada" : "Em revisão"}</span></td><td>{item.state === "reviewing" ? <button className="table-action" onClick={() => { setResumeImport(item); setShowImport(true); }}>Continuar revisão</button> : "Concluída"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><span>◇</span><h3>Nenhuma importação realizada</h3><p>Este recurso complementa o trabalho manual quando houver um relatório estruturado.</p></div>}</section>;
   else if (page === "categories") content = <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow dark">Estrutura de entrada</span><h3>Categorias, briefings e workflows</h3></div><button className="small-button" onClick={() => setCatalogModal({ kind: "category" })}>+ Nova categoria</button></div><div className="category-table">{categories.map((category) => <article key={category.id}><i style={{ background: category.color }} /><span><strong>{category.name}</strong><small>{category.code} · {workflows.find((workflow) => workflow.id === category.defaultWorkflowId)?.name ?? "Sem workflow padrão"}</small></span><div><button onClick={() => setBriefingCategory(category)}>Briefing</button><button onClick={() => setCatalogModal({ kind: "category", item: category })}>Editar</button></div></article>)}</div><div className="scope-note"><strong>Entrada padronizada</strong><span>Cada categoria combina seu briefing e workflow padrão. Um card ainda pode usar outro workflow quando necessário.</span></div></section>;
   else if (page === "users") content = <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow dark">Controle de acesso</span><h3>Usuários</h3><p className="panel-help">Administradores podem alterar o perfil, suspender o acesso ou gerar uma senha temporária. A suspensão encerra as sessões abertas.</p></div><span className="count">{users.length}</span></div>{temporaryPassword && <Notice kind="success">Senha temporária de <strong>{temporaryPassword.name}</strong>: <code className="temporary-password">{temporaryPassword.password}</code>. Ela não será exibida novamente; entregue-a por um canal seguro. No próximo login, a pessoa precisará definir uma nova senha. <button className="link-button" onClick={() => setTemporaryPassword(null)}>Ocultar</button></Notice>}{users.length ? <div className="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Perfil</th><th>Ação</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><span className="user-cell"><AvatarView name={user.name} url={user.avatarUrl} /><strong>{user.name}</strong></span></td><td>{user.email}</td><td><span className={`state ${user.state}`}>{user.state === "active" ? "Ativo" : user.state === "suspended" ? "Suspenso" : "Pendente"}</span></td><td>{session.role === "admin" ? <select className="role-select" value={user.state === "pending_approval" ? approvalRoles[user.id] ?? "collaborator" : accessRoles[user.id] ?? user.role ?? "collaborator"} onChange={(event) => user.state === "pending_approval" ? setApprovalRoles((values) => ({ ...values, [user.id]: event.target.value })) : setAccessRoles((values) => ({ ...values, [user.id]: event.target.value }))}><option value="collaborator">Colaborador</option><option value="coordinator">Coordenador</option><option value="viewer">Visualizador</option><option value="admin">Administrador</option></select> : user.role ? roleNames[user.role] : "Definir"}</td><td>{user.state === "pending_approval" && session.role === "admin" ? <button className="table-action" disabled={approvingUser === user.id} onClick={() => void approveUser(user)}>{approvingUser === user.id ? "Liberando…" : "Liberar acesso"}</button> : session.role === "admin" ? <div className="access-actions"><button className="table-action" disabled={savingUser === user.id} onClick={() => void updateUserAccess(user, user.state === "suspended" ? "suspended" : "active")}>{savingUser === user.id ? "Salvando…" : "Salvar perfil"}</button><button className={user.state === "suspended" ? "access-restore" : "access-remove"} disabled={savingUser === user.id} onClick={() => void updateUserAccess(user, user.state === "suspended" ? "active" : "suspended")}>{user.state === "suspended" ? "Reativar" : "Remover acesso"}</button>{user.profileId !== profile?.profileId && <button className="table-action" disabled={savingUser === user.id} onClick={() => void resetUserPassword(user)}>Redefinir senha</button>}</div> : "—"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><p>Nenhum usuário cadastrado.</p></div>}</section>;
-  else if (page === "profile") content = <ProfilePage profile={profile} session={session} onUpdated={(updated) => { setProfile(updated); onSession({ ...session, name: updated.name }); }} />;
+  else if (page === "profile") content = <><ProfilePage profile={profile} session={session} onUpdated={(updated) => { setProfile(updated); onSession({ ...session, name: updated.name }); }} /><ChatGPTConnection /></>;
   else if (page === "workflows") content = <WorkflowRoute workflows={managedWorkflows.length ? managedWorkflows : workflows} stages={workflowStages} demands={demands} categories={categories} people={people} roles={jobRoles} roleAssignments={roleAssignments} canPrepare={session.role === "admin"} onReload={loadData} />;
   else content = <GovernanceSettingsRoute onReload={loadData} />;
   if (page === "users" && session.role === "admin" && !selectedDemand) content = <>{content}<RemovedAccessList users={users} ownProfileId={profile?.profileId} onReload={loadData} /></>;
