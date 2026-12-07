@@ -823,7 +823,7 @@ function TaskDrawer({ demand, companies, categories, people, stages, canEdit, ca
       await onRemoved();
     } catch (caught) { setError(messageFrom(caught)); } finally { setBusy(false); }
   }
-  return <div className="drawer-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="task-drawer" role="dialog" aria-modal="true" aria-labelledby="task-drawer-title" {...drop.handlers}>
+  return <aside className="task-drawer" {...drop.handlers}>
     {drop.feedback}
     <header><div><span className="demand-id">{demand.publicId}</span><h2 id="task-drawer-title">{demand.title}</h2></div><button className="icon-button" onClick={onClose} aria-label="Fechar">×</button></header>
     <div className="drawer-context"><span className="stage-badge" style={{ borderColor: demand.stageColor ?? undefined }}><i style={{ background: demand.stageColor ?? "#94a3b8" }} />{demand.stageName ?? "Sem etapa"}</span><small>Criada por {demand.createdByName}</small></div>
@@ -847,7 +847,7 @@ function TaskDrawer({ demand, companies, categories, people, stages, canEdit, ca
       </div>
       <footer><button className="secondary compact" type="button" onClick={() => onOpenFull("overview")}>Abrir card completo</button>{editing && <button type="button" className="secondary compact" onClick={() => setEditing(false)}>Cancelar</button>}{canEdit && editing && <button className="primary action-primary" disabled={busy}>{busy ? "Salvando…" : "Salvar"}</button>}</footer>
     </ValidatedForm>
-  </aside></div>;
+  </aside>;
 }
 
 function CatalogModal({ kind, item, workflows, onClose, onSaved }: { kind: "company" | "category"; item?: Company | Category | null; workflows: Workflow[]; onClose: () => void; onSaved: () => void }) {
@@ -1424,9 +1424,13 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
       {error && <Notice>{error}</Notice>}<Suspense fallback={<section className="panel feature-loading route-loading"><span className="loader" /></section>}>{content}</Suspense>
     </main>
     <WarningReview />
-    <GlobalTimer currentDemand={(selectedDemand ?? drawerDemand)?.status === "COMPLETED" ? null : selectedDemand ?? drawerDemand} canTrack={canCreate} hasStageDock={Boolean(selectedDemand && selectedDemand.status !== "COMPLETED")} hasDrawerFooter={Boolean(drawerDemand)} onOpenDemand={(demandId) => { const target = demands.find((item) => item.id === demandId); if (target) { openDemand(target); setDrawerDemand(null); } }} />
-
-    {drawerDemand && <TaskDrawer key={drawerDemand.id} demand={drawerDemand} companies={companies} categories={categories} people={people} stages={stages} canEdit={canCreate} canDelete={canManage} onClose={() => setDrawerDemand(null)} onOpenFull={(tab) => { openDemand(drawerDemand, tab); setDrawerDemand(null); }} onSaved={(updated) => { setDrawerDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setDrawerDemand(null); await loadData(); }} />}
+    <div className={drawerDemand ? "drawer-backdrop" : "timer-layer"}
+      role={drawerDemand ? "dialog" : undefined} aria-modal={drawerDemand ? true : undefined}
+      aria-labelledby={drawerDemand ? "task-drawer-title" : undefined}
+      onClick={drawerDemand ? event => { if (event.target === event.currentTarget) setDrawerDemand(null); } : undefined}>
+      <GlobalTimer currentDemand={(selectedDemand ?? drawerDemand)?.status === "COMPLETED" ? null : selectedDemand ?? drawerDemand} canTrack={canCreate} hasStageDock={Boolean(selectedDemand && selectedDemand.status !== "COMPLETED")} inDrawer={Boolean(drawerDemand)} onOpenDemand={(demandId) => { setDrawerDemand(null); void openDemandById(demandId); }} />
+      {drawerDemand && <TaskDrawer key={drawerDemand.id} demand={drawerDemand} companies={companies} categories={categories} people={people} stages={stages} canEdit={canCreate} canDelete={canManage} onClose={() => setDrawerDemand(null)} onOpenFull={(tab) => { openDemand(drawerDemand, tab); setDrawerDemand(null); }} onSaved={(updated) => { setDrawerDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setDrawerDemand(null); await loadData(); }} />}
+    </div>
     {showQuickCapture && <QuickCaptureModal onClose={() => setShowQuickCapture(false)} onCreate={quickCreate} />}
     {showCreate && <ManualDemandModal companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} onClose={() => setShowCreate(false)} onCreated={(created) => { setDemands((items) => [created, ...items]); setShowCreate(false); go("demands"); openDemand(created); }} />}
     {catalogModal && <CatalogModal kind={catalogModal.kind} item={catalogModal.item} workflows={publishedWorkflows} onClose={() => setCatalogModal(null)} onSaved={loadData} />}

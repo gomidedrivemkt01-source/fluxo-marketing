@@ -41,13 +41,13 @@ export function GlobalTimer({
   currentDemand,
   canTrack,
   hasStageDock,
-  hasDrawerFooter,
+  inDrawer,
   onOpenDemand,
 }: {
   currentDemand: CurrentDemand;
   canTrack: boolean;
   hasStageDock: boolean;
-  hasDrawerFooter: boolean;
+  inDrawer: boolean;
   onOpenDemand: (id: string) => void;
 }) {
   const [active, setActive] = useState<ActiveTimer[]>([]);
@@ -148,7 +148,7 @@ export function GlobalTimer({
   useEffect(() => {
     const stack = stackRef.current;
     const shell = stack?.closest<HTMLElement>(".app-shell");
-    if (!visible || !stack || !shell) return;
+    if (inDrawer || !visible || !stack || !shell) return;
     const measure = () => shell.style.setProperty("--card-timer-inset",
       Math.ceil(window.innerHeight - stack.getBoundingClientRect().top) + "px");
     measure();
@@ -160,11 +160,11 @@ export function GlobalTimer({
       window.removeEventListener("resize", measure);
       shell.style.removeProperty("--card-timer-inset");
     };
-  }, [visible, hasStageDock, hasDrawerFooter]);
+  }, [visible, hasStageDock, inDrawer]);
   if (!visible) return null;
   return (
     <aside
-      className={`global-timer-stack${hasStageDock ? " with-stage-dock" : ""}${hasDrawerFooter ? " with-drawer-footer" : ""}`}
+      className={`global-timer-stack${hasStageDock ? " with-stage-dock" : ""}`}
       ref={stackRef}
       aria-label="Meus timers"
     >

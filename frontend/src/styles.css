@@ -854,7 +854,13 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .grouped-list button { display: grid; grid-template-columns: 90px minmax(230px, 1.5fr) minmax(120px, .8fr) minmax(135px, .8fr) 105px 75px; gap: 13px; align-items: center; width: 100%; min-height: 54px; padding: 8px 16px; border: 0; border-top: 1px solid #edf1f2; color: #637983; background: var(--surface); text-align: left; font-size: .68rem; }
 .grouped-list button:hover { background: #f9fbfb; }
 .grouped-list button > strong { overflow: hidden; color: #233d49; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
-.drawer-backdrop { position: fixed; z-index: 40; inset: 0; display: flex; justify-content: flex-end; background: rgba(10,31,47,.28); backdrop-filter: blur(1px); }
+.timer-layer { display: contents; }
+.drawer-backdrop {
+  position: fixed; z-index: 40; inset: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr);
+  background: rgba(10,31,47,.28); backdrop-filter: blur(1px);
+}
+.drawer-backdrop > .task-drawer { grid-area: 1 / 2; justify-self: end; min-height: 0; }
 .task-drawer { display: flex; overflow: hidden; flex-direction: column; width: min(540px, 94vw); height: 100%; background: #f7f9fa; box-shadow: -18px 0 50px rgba(10,31,47,.22); }
 .task-drawer > header { z-index: 2; display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; min-height: 84px; padding: 18px 24px; border-bottom: 1px solid #dce5e8; background: #fff; }
 .task-drawer > header h2 { margin: 5px 0 0; color: var(--ink); font-size: 1.25rem; }
@@ -1143,7 +1149,6 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 /* Timer persistente */
 .global-timer { position: fixed; z-index: 65; right: 26px; bottom: 24px; display: grid; grid-template-columns: 48px auto; gap: 10px; align-items: center; min-width: 218px; padding: 8px 12px 8px 8px; border: 1px solid #cddbdd; border-radius: 18px; background: rgba(255,255,255,.96); box-shadow: 0 14px 42px rgba(7,34,47,.2); backdrop-filter: blur(12px); transition: bottom .2s ease; }
 .global-timer.with-stage-dock { bottom: 101px; }
-.global-timer.with-drawer-footer { bottom: 92px; }
 .global-timer.active { grid-template-columns: 48px auto 30px; border-color: #8dcac3; }
 .timer-orb { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: var(--teal-dark); box-shadow: 0 7px 17px rgba(8,127,118,.28); }
 .timer-orb.running { background: #e88432; box-shadow: 0 7px 18px rgba(232,132,50,.3); }
@@ -1538,7 +1543,6 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .stage-dock-popover, .sidebar-collapsed .stage-dock-popover { right: 12px; bottom: 88px; left: 12px; width: auto; }
   .global-timer { right: 16px; bottom: 18px; }
   .global-timer.with-stage-dock { bottom: 98px; }
-  .global-timer.with-drawer-footer { bottom: 92px; }
   .phase { display: none; }
   .welcome { padding: 28px; }
   .pulse { display: none; }
@@ -1653,7 +1657,6 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .drawer-form > footer button { width: 100%; }
   .drawer-remove-actions { width: 100%; margin-left: 0; }
   .drawer-remove-actions button { flex: 1; }
-  .global-timer.with-drawer-footer { bottom: 146px; }
   .activity-head, .comment-composer { padding: 21px; }
   .activity-feed { padding: 8px 21px 22px; }
   .time-head { padding: 21px; }
@@ -1916,7 +1919,18 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .global-timer-stack { position: fixed; z-index: 65; right: max(18px,2vw); bottom: 24px; display: grid; gap: 8px; width: min(330px,calc(100vw - 28px)); max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .app-shell:has(> .floating-new-demand) .global-timer-stack { bottom: 96px; }
 .global-timer-stack.with-stage-dock { bottom: 101px; }
-.global-timer-stack.with-drawer-footer { bottom: 94px; }
+.drawer-backdrop > .global-timer-stack {
+  position: static; grid-area: 1 / 1; align-self: end; justify-self: stretch;
+  width: auto; min-width: 0; max-width: 330px; grid-auto-rows: max-content;
+  margin: 8px 14px max(14px, env(safe-area-inset-bottom)) max(14px, 2vw, env(safe-area-inset-left));
+}
+.drawer-backdrop > .global-timer-stack + .task-drawer { max-width: calc(100vw - 240px); }
+@media (max-width: 760px) and (min-height: 500px), (max-width: 599px) {
+  .drawer-backdrop { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .drawer-backdrop > .task-drawer { grid-area: 1 / 1; }
+  .drawer-backdrop > .global-timer-stack + .task-drawer { max-width: 100%; }
+  .drawer-backdrop > .global-timer-stack { grid-area: 2 / 1; max-height: clamp(64px, 22dvh, 150px); }
+}
 .app-shell .global-timer-stack .global-timer { position: relative; top: auto; right: auto; bottom: auto; min-width: 0; width: 100%; grid-template-columns: 44px minmax(0,1fr) auto; border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: 0 3px 14px var(--shadow-color); }
 .global-timer-stack .timer-orb { width: 42px; height: 42px; }
 .global-timer-stack .global-timer-copy strong { color: var(--ink); }
