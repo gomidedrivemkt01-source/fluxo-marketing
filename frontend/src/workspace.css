@@ -192,7 +192,6 @@
 .top-navigation .report-kpis article { border-color: var(--line); border-radius: 16px; background: var(--surface); }
 .top-navigation .report-kpis article strong { font-weight: 500; }
 .top-navigation .demand-stage-dock { left: 0; }
-.top-navigation .stage-dock-popover { left: 24px; }
 .top-navigation .demand-detail-head { padding: 22px 24px; box-shadow: none; }
 .top-navigation .modal-backdrop { z-index: 90; }
 .top-navigation .form-actions { box-shadow: none; }
@@ -288,7 +287,6 @@
   .production-row-actions > .round-control:last-child { display: none; }
   .top-navigation .calendar-toolbar { padding: 18px; }
   .top-navigation .calendar-day { min-height: 90px; }
-  .top-navigation .stage-dock-popover { left: 12px; }
   .top-navigation .report-hero { padding: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {

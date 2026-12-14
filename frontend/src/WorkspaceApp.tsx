@@ -1,4 +1,4 @@
-import { type CSSProperties, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, FormEvent, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
 import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
@@ -1080,30 +1080,74 @@ function DemandStageDock({ demand, timeline, people, canEdit, busy, onAction, on
   const [expanded, setExpanded] = useState(false);
   const [returnTargetId, setReturnTargetId] = useState<string | null>(null);
   const [comment, setComment] = useState("");
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returnButton = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (expanded && !returnTargetId && returnButton.current) {
+      returnButton.current.focus({ preventScroll: true });
+      returnButton.current = null;
+    }
+  }, [expanded, returnTargetId]);
+
   const currentIndex = timeline.stages.findIndex((stage) => stage.state === "current");
   const current = timeline.stages[currentIndex];
   if (!current) return null;
   const isLast = currentIndex === timeline.stages.length - 1;
   const returnTarget = timeline.stages.find((stage) => stage.id === returnTargetId);
+
+  function closePicker() {
+    returnButton.current = null;
+    setReturnTargetId(null);
+    setExpanded(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
   async function submitReturn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!returnTargetId) return;
-    if (await onAction("return", returnTargetId, comment.trim())) {
-      setComment(""); setReturnTargetId(null); setExpanded(false);
-    }
+    if (returnTargetId && await onAction("return", returnTargetId, comment.trim())) closePicker();
   }
-  return <>
-    {expanded && <div className="stage-dock-popover">
-      <header><div><span>Escolher etapa da demanda</span><strong>{timeline.workflowName}</strong></div><button type="button" onClick={() => { setExpanded(false); setReturnTargetId(null); }}>×</button></header>
-      <div className="stage-dock-list">{timeline.stages.map((stage, index) => <div key={stage.id} className={`stage-dock-list-item ${stage.state}${index !== currentIndex ? " actionable" : ""}${stage.id === returnTargetId ? " selected" : ""}`}><button type="button" disabled={!canEdit || busy || index === currentIndex} onClick={() => { if (index < currentIndex) { setComment(""); setReturnTargetId(stage.id); } else { setReturnTargetId(null); void onAction("advance", stage.id).then((saved) => { if (saved) setExpanded(false); }); } }}><i style={{ background: stage.color }} /><span><strong>{stage.name}</strong><small>{stage.assigneeName ?? "Sem responsável"} · {timelineDate(stage.deadlineAt)}</small></span><b>{stage.state === "current" ? "Atual" : index < currentIndex ? "Retornar" : "Mover"}</b></button>{stage.state === "current" && <label className="stage-dock-assignee"><span>Responsável da etapa atual</span><select aria-label="Responsável da etapa atual" value={stage.assigneeId ?? ""} disabled={!canEdit || busy} onChange={(event) => void onReassign(event.target.value || null)}><option value="">Sem responsável</option>{people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select><small>O prazo vencido será preservado no histórico.</small></label>}</div>)}</div>
-      {returnTarget && <ValidatedForm className="stage-return-form" onSubmit={submitReturn}><strong>Retornar para {returnTarget.name}</strong><p>Explique o que precisa ser corrigido. Se retornar sem detalhes, será necessário confirmar a ciência e o aviso ficará no histórico e no chat.</p><textarea name="comment" aria-label="Justificativa do retorno" aria-required="true" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={2000} rows={3} placeholder="O que precisa ser corrigido ou melhorado?" autoFocus /><div><button type="button" onClick={() => setReturnTargetId(null)}>Cancelar</button><button className="primary" disabled={busy}>{busy ? "Retornando…" : "Confirmar retorno"}</button></div></ValidatedForm>}
-    </div>}
-    <aside className="demand-stage-dock">
-      <button type="button" className="stage-dock-current" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}><i style={{ background: current.color }} /><AvatarView name={current.assigneeName ?? "Sem responsável"} url={current.assigneeAvatarUrl} /><span><small>Etapa atual</small><strong>{current.name}</strong><em>{current.assigneeName ?? "Sem responsável"}</em></span><b>⌃</b></button>
-      <div className="stage-dock-deadlines"><span><small>Etapa até</small><strong>{timelineDate(current.deadlineAt)}</strong></span><span><small>Demanda até</small><strong>{timelineDate(demand.deadlineAt)}</strong></span></div>
-      {canEdit && <button type="button" className="stage-dock-advance" disabled={busy} onClick={() => void onAction("advance")}><span>{isLast ? "✓" : "→"}</span>{busy ? "Atualizando…" : isLast ? "Concluir demanda" : "Concluir etapa"}</button>}
-    </aside>
-  </>;
+  return <aside className="demand-stage-dock" onKeyDown={(event) => {
+    if (event.key !== "Escape" || !expanded || busy) return;
+    event.preventDefault();
+    if (returnTarget) setReturnTargetId(null);
+    else closePicker();
+  }}>
+    <button type="button" className="stage-dock-current" ref={trigger} onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}><i style={{ background: current.color }} /><AvatarView name={current.assigneeName ?? "Sem responsável"} url={current.assigneeAvatarUrl} /><span><small>Etapa atual</small><strong>{current.name}</strong><em>{current.assigneeName ?? "Sem responsável"}</em></span><b>⌃</b></button>
+    {expanded && <section className="stage-dock-popover" id={panelId} aria-labelledby={`${panelId}-title`}>
+      <header>
+        <div><span>{returnTarget ? timeline.workflowName : "Escolher etapa da demanda"}</span><strong id={`${panelId}-title`}>{returnTarget ? `Retornar para ${returnTarget.name}` : timeline.workflowName}</strong></div>
+        <button type="button" aria-label="Fechar seleção de etapa" onClick={closePicker}>×</button>
+      </header>
+      <div className="stage-dock-list" hidden={Boolean(returnTarget)}>{timeline.stages.map((stage, index) => <div key={stage.id} className={`stage-dock-list-item ${stage.state}${index !== currentIndex ? " actionable" : ""}`}>
+        <button type="button" disabled={!canEdit || busy || index === currentIndex} onClick={(event) => {
+          if (index < currentIndex) {
+            returnButton.current = event.currentTarget;
+            setComment("");
+            setReturnTargetId(stage.id);
+          } else {
+            void onAction("advance", stage.id).then((saved) => { if (saved) closePicker(); });
+          }
+        }}>
+          <i style={{ background: stage.color }} /><span><strong>{stage.name}</strong><small>{stage.assigneeName ?? "Sem responsável"} · {timelineDate(stage.deadlineAt)}</small></span>
+          <b>{stage.state === "current" ? "Atual" : index < currentIndex ? "Retornar" : "Mover"}</b>
+        </button>
+        {stage.state === "current" && <label className="stage-dock-assignee"><span>Responsável da etapa atual</span><select aria-label="Responsável da etapa atual" value={stage.assigneeId ?? ""} disabled={!canEdit || busy} onChange={(event) => void onReassign(event.target.value || null)}><option value="">Sem responsável</option>{people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select><small>O prazo vencido será preservado no histórico.</small></label>}
+      </div>)}</div>
+      {returnTarget && <ValidatedForm className="stage-return-form" onSubmit={submitReturn}>
+        <div className="stage-return-fields">
+          <label htmlFor={`${panelId}-reason`}>Justificativa do retorno</label>
+          <textarea id={`${panelId}-reason`} name="comment" aria-required="true" aria-describedby={`${panelId}-help`} value={comment} onChange={(event) => setComment(event.target.value)} maxLength={2000} rows={3} placeholder="O que precisa ser corrigido ou melhorado?" autoFocus />
+          <p id={`${panelId}-help`}>Se retornar sem detalhes, será necessário confirmar a ciência e o aviso ficará no histórico e no chat.</p>
+        </div>
+        <footer className="stage-return-actions">
+          <button type="button" onClick={() => setReturnTargetId(null)} disabled={busy}>Cancelar</button>
+          <button type="submit" className="primary" disabled={busy}>{busy ? "Retornando…" : "Confirmar retorno"}</button>
+        </footer>
+      </ValidatedForm>}
+    </section>}
+    <div className="stage-dock-deadlines"><span><small>Etapa até</small><strong>{timelineDate(current.deadlineAt)}</strong></span><span><small>Demanda até</small><strong>{timelineDate(demand.deadlineAt)}</strong></span></div>
+    {canEdit && <button type="button" className="stage-dock-advance" disabled={busy} onClick={() => void onAction("advance")}><span>{isLast ? "✓" : "→"}</span>{busy ? "Atualizando…" : isLast ? "Concluir demanda" : "Concluir etapa"}</button>}
+  </aside>;
 }
 
 function DemandDetail({ demand, companies, categories, workflows, people, stages, canEdit, canEditEstimate, canDelete, initialTab, onBack, onSaved, onRemoved }: { demand: Demand; companies: Company[]; categories: Category[]; workflows: Workflow[]; people: Person[]; stages: WorkflowStage[]; canEdit: boolean; canEditEstimate: boolean; canDelete: boolean; initialTab: DemandDetailTab; onBack: () => void; onSaved: (demand: Demand) => void; onRemoved: () => Promise<void> }) {
