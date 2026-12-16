@@ -1,4 +1,5 @@
 import { NotificationSettings } from "../notifications/NotificationSettings";
+import { TimerSettings } from "../time/TimerSettings";
 import { ValidatedForm } from "../../components/ValidatedForm";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, messageFrom } from "../../api";
@@ -71,7 +72,7 @@ function dateTime(value: string | null): string {
 }
 
 export function GovernanceSettings({ onReload }: { onReload: () => Promise<void> }) {
-  const [tab, setTab] = useState<"transfer" | "history" | "retention" | "alerts">("transfer");
+  const [tab, setTab] = useState<"transfer" | "history" | "retention" | "alerts" | "timers">("transfer");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -210,8 +211,10 @@ export function GovernanceSettings({ onReload }: { onReload: () => Promise<void>
       <button className={tab === "history" ? "active" : ""} onClick={() => setTab("history")}>Histórico e restauração</button>
       <button className={tab === "retention" ? "active" : ""} onClick={() => setTab("retention")}>Retenção e limpeza</button>
       <button className={tab === "alerts" ? "active" : ""} onClick={() => setTab("alerts")}>Alertas</button>
+      <button className={tab === "timers" ? "active" : ""} onClick={() => setTab("timers")}>Timers</button>
     </nav>
     {tab === "alerts" && <div className="governance-content"><NotificationSettings /></div>}
+    {tab === "timers" && <div className="governance-content"><TimerSettings /></div>}
     {notice && <div className={`notice ${notice.kind}`}>{notice.text}</div>}
 
     {tab === "transfer" && <div className="governance-content">

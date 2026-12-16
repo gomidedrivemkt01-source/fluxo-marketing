@@ -34,6 +34,7 @@ from app.api.performance import router as performance_router
 from app.api.reports import router as reports_router
 from app.api.time_tracking import active_router as active_time_tracking_router
 from app.api.time_tracking import router as time_tracking_router
+from app.api.timer_policy import router as timer_policy_router
 from app.api.users import router as users_router
 from app.api.work_content import catalog_router as work_catalog_router
 from app.api.work_content import demand_router as work_demand_router
@@ -211,6 +212,7 @@ app.include_router(performance_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(workspace_router, prefix="/api/v1")
 app.include_router(mcp_oauth_router)
+app.include_router(timer_policy_router, prefix="/api/v1")
 app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))
 
 

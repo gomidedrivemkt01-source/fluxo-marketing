@@ -179,9 +179,9 @@ export function GlobalTimer({
           </button>
         </div>
       )}
-      {active.length === 2 && (
+      {active.length > 1 && (
         <small className="timer-parallel-note">
-          2 timers abertos · tempos contabilizados por demanda
+          {active.length} timers abertos · tempos contabilizados por demanda
         </small>
       )}
       {active.map((item) => (
@@ -241,7 +241,7 @@ export function GlobalTimer({
           <button
             className="timer-orb"
             type="button"
-            disabled={busy || active.length >= 2}
+            disabled={busy}
             onClick={() => void start(idleDemand.id)}
             aria-label={`Iniciar timer de ${idleDemand.title}`}
           >
@@ -251,9 +251,7 @@ export function GlobalTimer({
             <strong>00:00:00</strong>
             <span>
               {idleDemand.publicId} ·{" "}
-              {active.length >= 2
-                ? "Conclua um dos timers abertos"
-                : "Pronto para iniciar"}
+              Pronto para iniciar
             </span>
           </div>
         </div>

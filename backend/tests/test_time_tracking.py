@@ -28,6 +28,7 @@ from app.models import (
     DemandUpdate,
     Membership,
     MembershipStatus,
+    Organization,
     PermissionRole,
     TimeEntry,
     UserProfile,
@@ -162,7 +163,7 @@ def test_start_timer_rejects_a_third_active_timer_for_user() -> None:
     first = _entry(principal, _demand(principal), state="RUNNING")
     second = _entry(principal, _demand(principal), state="RUNNING")
     db = MagicMock(spec=Session)
-    db.scalar.return_value = demand
+    db.scalar.side_effect = [Organization(timer_limit=2), demand]
     db.scalars.return_value = [first, second]
 
     with pytest.raises(ApiError) as caught:
@@ -192,7 +193,7 @@ def test_start_and_stop_timer_use_minimum_one_minute_and_register_events() -> No
     principal = _principal()
     demand = _demand(principal)
     create_db = MagicMock(spec=Session)
-    create_db.scalar.side_effect = [demand, None]
+    create_db.scalar.side_effect = [Organization(timer_limit=None), demand]
     create_db.scalars.return_value = []
     create_db.flush.side_effect = lambda: _assign_entry_database_values(create_db)
 

@@ -15,7 +15,15 @@ from app.api.errors import ApiError
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
 from app.database import get_db
-from app.models import AuditEvent, Demand, DemandUpdate, TimeEntry, UserProfile, utc_now
+from app.models import (
+    AuditEvent,
+    Demand,
+    DemandUpdate,
+    Organization,
+    TimeEntry,
+    UserProfile,
+    utc_now,
+)
 
 router = APIRouter(prefix="/demands", tags=["Tempo e esforço"])
 active_router = APIRouter(prefix="/time", tags=["Tempo e esforço"])
@@ -544,10 +552,18 @@ def start_timer(
     db: Session = Depends(get_db),
 ) -> TimeEntryOut:
     require_any_permission(principal, "demands:write", "demands:work")
+    # Shared lock allows starts for different users while serializing policy edits.
+    organization = db.scalar(
+        select(Organization)
+        .where(Organization.id == principal.membership.organization_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
+    assert organization is not None
     demand = _get_demand(db, demand_id, principal, lock=True)
     if demand.status == "COMPLETED" or demand.archived_at is not None:
         raise ApiError(409, "demand_archived", "Reabra a demanda antes de iniciar um novo timer.")
-    # Serializa cliques simultâneos/abas da mesma pessoa; os índices também impõem o limite no banco.
+    # Serialize starts across tabs and preserve unique open timers per card and slot.
     db.execute(
         select(UserProfile.id).where(UserProfile.id == principal.profile.id).with_for_update()
     )
@@ -568,13 +584,16 @@ def start_timer(
                 demand_id, TimerStop(expectedRevision=same_demand.revision), principal, db
             )
         return _entry_out(same_demand, principal.profile, principal)
-    if len(active) >= 2:
+    limit = organization.timer_limit
+    if limit is not None and len(active) >= limit:
         raise ApiError(
             409,
             "timer_limit_reached",
-            "Você já tem dois timers abertos. Conclua um deles antes de iniciar outra demanda.",
+            f"O limite definido pelo administrador é de {limit} timers abertos por pessoa, "
+            "incluindo os pausados. Conclua um deles antes de iniciar outra demanda.",
         )
-    slot = next(number for number in (1, 2) if number not in {item.timer_slot for item in active})
+    occupied_slots = {item.timer_slot for item in active}
+    slot = next(number for number in range(1, len(active) + 2) if number not in occupied_slots)
     entry = TimeEntry(
         organization_id=demand.organization_id,
         demand_id=demand.id,
