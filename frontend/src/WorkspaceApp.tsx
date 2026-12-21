@@ -5,6 +5,8 @@ import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
 import { ChatGPTConnection } from "./features/integrations/ChatGPTConnection";
 import filterActionIcon from "./assets/actions/filter.svg";
+import galleryViewIcon from "./assets/views/gallery.svg";
+import { MasonryGallery } from "./features/gallery/MasonryGallery";
 import accessIcon from "./assets/navigation/access.svg";
 import calendarIcon from "./assets/navigation/calendar.svg";
 import categoriesIcon from "./assets/navigation/categories.svg";
@@ -77,7 +79,7 @@ type DemandTimeline = { workflowId: string; workflowName: string; version: numbe
 type PersonalColumn = { id: string; name: string; color: string };
 type InterfaceColors = { sidebar: string; background: string; surface: string; text: string; primary: string; accent: string; highlight: string };
 type InterfaceTheme = { id: string; name: string; colors: InterfaceColors };
-type ViewPreferences = { demandView: "kanban" | "list"; showEmptyStages: boolean; stageOrder: string[]; focusView: FocusView; savedViews: SavedView[]; personalColumns: PersonalColumn[]; personalPlacements: Record<string, string>; activeThemeId: string; themeProfiles: InterfaceTheme[] };
+type ViewPreferences = { demandView: "kanban" | "gallery" | "list"; showEmptyStages: boolean; stageOrder: string[]; focusView: FocusView; savedViews: SavedView[]; personalColumns: PersonalColumn[]; personalPlacements: Record<string, string>; activeThemeId: string; themeProfiles: InterfaceTheme[] };
 type PreferenceSaveResult = { ok: true } | { ok: false; message: string };
 
 type DemandDetailTab = "overview" | "briefing" | "checklist" | "workflow" | "activity" | "time";
@@ -633,7 +635,8 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
   const activeSavedId = stage === "ALL" ? preferences.savedViews.find((view) => view.query === query.trim() && view.companyId === company && (view.categoryId ?? "ALL") === category && view.status === status && view.priority === priority && view.focusView === preferences.focusView)?.id : undefined;
   const activeFilterCount = [company, category, status, priority, stage].filter((value) => value !== "ALL").length + assignees.length;
   const currentFocus = focusOptions.find((item) => item.id === preferences.focusView) ?? focusOptions[0]!;
-  const galleryActive = !mine && preferences.demandView === "kanban";
+  // One shared preference: "kanban" is the gallery on Demandas and the personal board on Meu trabalho.
+  const galleryActive = mine ? preferences.demandView === "gallery" : preferences.demandView !== "list";
   const personalKanbanActive = mine && preferences.demandView === "kanban";
 
   useEffect(() => { setVisibleLimit(48); }, [query, status, company, category, assignees, priority, stage, mine, preferences.focusView]);
@@ -706,7 +709,7 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
   }
 
   const flatList = <div className="flat-demand-list">{visible.map((demand) => <button key={demand.id} onClick={() => onOpen(demand)}><span className="demand-id">{demand.publicId}</span><strong>{demand.title}</strong><span>{demand.assigneeName ?? "Sem responsável"}</span><span>{demand.stageName ?? "Sem etapa"}</span><span className={`priority priority-${demand.priority.toLowerCase()}`}>{priorityNames[demand.priority]}</span></button>)}</div>;
-  const gallery = <div className="demand-gallery">{visible.slice(0, visibleLimit).map((demand) => <WorkCard key={demand.id} demand={demand} canEdit={false} canTrack={canEdit} onOpen={() => onOpen(demand)} onTimerStart={() => startTimer(demand.id)} />)}{visibleLimit < visible.length && <div className="gallery-load-sentinel" ref={loadMoreRef}><span>Exibindo {visibleLimit} de {visible.length}</span><button type="button" className="secondary compact" onClick={() => setVisibleLimit((limit) => Math.min(limit + 48, visible.length))}>Carregar mais demandas</button></div>}</div>;
+  const gallery = <><MasonryGallery className="demand-gallery">{visible.slice(0, visibleLimit).map((demand) => <WorkCard key={demand.id} demand={demand} canEdit={false} canTrack={canEdit} onOpen={() => onOpen(demand)} onTimerStart={() => startTimer(demand.id)} />)}</MasonryGallery>{visibleLimit < visible.length && <div className="gallery-load-sentinel" ref={loadMoreRef}><span>Exibindo {visibleLimit} de {visible.length}</span><button type="button" className="secondary compact" onClick={() => setVisibleLimit((limit) => Math.min(limit + 48, visible.length))}>Carregar mais demandas</button></div>}</>;
   const personalBoard = preferences.demandView === "kanban"
     ? <div className="kanban-board personal-kanban">{personalColumns.map((column) => {
       const items = visible.filter((demand) => (placements[demand.id] ?? personalColumns[0]?.id) === column.id);
@@ -725,7 +728,7 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
       <div className="work-toolbar-actions">
         {mine && <label className="compact-focus"><span>Foco</span><select value={preferences.focusView} onChange={(event) => onPreferenceChange({ ...preferences, focusView: event.target.value as FocusView })}>{focusOptions.map((item) => <option value={item.id} key={item.id}>{item.label} · {counts?.[item.id] ?? 0}</option>)}</select><ThemeIcon src={currentFocus.icon} className="focus-icon" /></label>}
         <button className={`filter-toggle${filtersOpen ? " active" : ""}`} type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><ThemeIcon src={filterActionIcon} className="filter-icon" /> Filtros{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
-        <details className="view-menu"><summary><ThemeIcon src={preferences.demandView === "list" ? listViewIcon : kanbanViewIcon} className="view-icon" /><span>{preferences.demandView === "list" ? "Lista" : mine ? "Kanban" : "Galeria"}</span></summary><div><button className={preferences.demandView === "kanban" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "kanban" }); closeViewMenu(event); }}><ThemeIcon src={kanbanViewIcon} className="view-icon" />{mine ? "Kanban" : "Galeria"}</button><button className={preferences.demandView === "list" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "list" }); closeViewMenu(event); }}><ThemeIcon src={listViewIcon} className="view-icon" />Lista</button><button onClick={(event) => { closeViewMenu(event); onCalendar(); }}><ThemeIcon src={calendarIcon} className="view-icon" />Calendário</button>{mine && <button onClick={(event) => { closeViewMenu(event); setShowColumns(true); }}>⚙ Minhas colunas</button>}</div></details>
+        <details className="view-menu"><summary><ThemeIcon src={preferences.demandView === "list" ? listViewIcon : galleryActive ? galleryViewIcon : kanbanViewIcon} className="view-icon" /><span>{preferences.demandView === "list" ? "Lista" : galleryActive ? "Galeria" : "Kanban"}</span></summary><div>{mine && <button className={preferences.demandView === "kanban" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "kanban" }); closeViewMenu(event); }}><ThemeIcon src={kanbanViewIcon} className="view-icon" />Kanban</button>}<button className={galleryActive ? "active" : ""} onClick={(event) => { if (!galleryActive) onPreferenceChange({ ...preferences, demandView: mine ? "gallery" : "kanban" }); closeViewMenu(event); }}><ThemeIcon src={galleryViewIcon} className="view-icon" />Galeria</button><button className={preferences.demandView === "list" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "list" }); closeViewMenu(event); }}><ThemeIcon src={listViewIcon} className="view-icon" />Lista</button><button onClick={(event) => { closeViewMenu(event); onCalendar(); }}><ThemeIcon src={calendarIcon} className="view-icon" />Calendário</button>{mine && <button onClick={(event) => { closeViewMenu(event); setShowColumns(true); }}>⚙ Minhas colunas</button>}</div></details>
       </div>
     </div>
     {filtersOpen && <div className="work-filter-panel">
@@ -743,8 +746,8 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
       {mine && <div className="saved-views compact-saved-views"><div><strong>Visões salvas</strong><small>Filtros pessoais sincronizados</small></div><div className="saved-view-list">{preferences.savedViews.map((view) => <span className={`saved-view-chip ${activeSavedId === view.id ? "active" : ""}`} key={view.id}><button onClick={() => applySavedView(view)}>{view.name}</button><button onClick={() => removeSavedView(view.id)} aria-label={`Excluir visão ${view.name}`}>×</button></span>)}</div><button onClick={() => setShowSaveView(true)}>+ Salvar visão</button></div>}
       <div className="filter-panel-actions"><button type="button" onClick={clearFilters}>Limpar filtros</button><button type="button" onClick={() => setFiltersOpen(false)}>Aplicar</button></div>
     </div>}
-    {mine && preferences.demandView === "kanban" && <div className="scope-note"><strong>Organização pessoal</strong><span>Mova os cards entre suas colunas sem alterar o workflow compartilhado.</span></div>}
-    <div className="work-results">{!visible.length ? <div className="empty-state"><span>⌕</span><h3>Nenhuma demanda encontrada</h3><p>Ajuste os filtros para ampliar o resultado.</p></div> : mine ? personalBoard : preferences.demandView === "kanban" ? gallery : flatList}</div>
+    {personalKanbanActive && <div className="scope-note"><strong>Organização pessoal</strong><span>Mova os cards entre suas colunas sem alterar o workflow compartilhado.</span></div>}
+    <div className="work-results">{!visible.length ? <div className="empty-state"><span>⌕</span><h3>Nenhuma demanda encontrada</h3><p>Ajuste os filtros para ampliar o resultado.</p></div> : galleryActive ? gallery : mine ? personalBoard : flatList}</div>
     {showSaveView && <SaveViewModal filters={currentFilters} categoryLabel={categoryLabel ?? "Categoria indisponível"} onClose={() => setShowSaveView(false)} onSave={saveCurrentView} />}
     {showColumns && <PersonalColumnsModal preferences={preferences} onClose={() => setShowColumns(false)} onSave={onPreferenceChange} />}
   </section>;

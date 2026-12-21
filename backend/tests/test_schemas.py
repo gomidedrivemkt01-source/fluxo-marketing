@@ -27,6 +27,11 @@ def test_new_passwords_respect_bcrypt_limit() -> None:
     assert accepted.current_password == "atual"
 
 
+def test_preferences_accept_gallery_view_for_my_work() -> None:
+    preferences = PreferencesUpdate(demandView="gallery", showEmptyStages=True, focusView="all")
+    assert preferences.demand_view == "gallery"
+
+
 def test_preferences_accept_focus_views() -> None:
     preferences = PreferencesUpdate(
         demandView="list",

@@ -143,7 +143,7 @@ class InterfaceThemeUpdate(BaseModel):
 
 
 class PreferencesUpdate(BaseModel):
-    demand_view: Literal["kanban", "list"] = Field(alias="demandView")
+    demand_view: Literal["kanban", "gallery", "list"] = Field(alias="demandView")
     show_empty_stages: bool = Field(alias="showEmptyStages")
     stage_order: list[uuid.UUID] = Field(default_factory=list, alias="stageOrder", max_length=50)
     focus_view: Literal[

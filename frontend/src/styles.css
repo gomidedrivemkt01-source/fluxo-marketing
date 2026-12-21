@@ -782,9 +782,11 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .filter-panel-actions button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--surface); font-size: .62rem; font-weight: 800; }
 .filter-panel-actions button:last-child { color: var(--on-primary); border-color: var(--teal-dark); background: var(--teal-dark); }
 .work-results { min-height: 0; }
-.demand-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 14px; align-content: start; align-items: start; padding: 16px 18px 26px; }
-.demand-gallery .work-card { width: 100%; min-width: 0; }
-.demand-gallery .work-card, .flat-demand-list > button, .personal-kanban .work-card { content-visibility: auto; contain-intrinsic-size: 320px; }
+/* Galeria em mosaico: o JS posiciona cada card na coluna mais curta (MasonryGallery). */
+.demand-gallery { --masonry-min: 248px; --masonry-gap: 14px; position: relative; padding: 16px 18px 26px; }
+.demand-gallery.masonry-gallery > * { position: absolute; top: 0; left: 0; width: var(--masonry-column, var(--masonry-min)); min-width: 0; margin: 0; }
+.demand-gallery.masonry-gallery:not([data-ready]) > * { visibility: hidden; }
+.flat-demand-list > button, .personal-kanban .work-card { content-visibility: auto; contain-intrinsic-size: 320px; }
 .gallery-load-sentinel { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 12px; min-height: 72px; color: var(--muted); font-size: .78rem; }
 .gallery-load-sentinel button { min-height: 36px; }
 .route-loading { display: grid; place-items: center; min-height: 320px; color: var(--muted); }
@@ -1583,7 +1585,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .work-toolbar-heading, .work-search, .work-toolbar-actions { grid-column: 1; }
   .work-toolbar-actions { justify-content: flex-start; flex-wrap: wrap; }
   .work-filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .demand-gallery { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); padding: 13px; }
+  .demand-gallery { --masonry-min: 220px; padding: 13px; }
   .workspace.demand-open { padding-bottom: 135px; }
   .demand-stage-dock, .sidebar-collapsed .demand-stage-dock { left: 0; grid-template-columns: minmax(0, 1fr) auto; }
   .stage-dock-deadlines { display: none; }
@@ -1664,7 +1666,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .assignee-options, .compact-saved-views, .filter-panel-actions { grid-column: 1; }
   .compact-saved-views { grid-template-columns: 1fr; gap: 8px; }
   .filter-panel-actions button { flex: 1; }
-  .demand-gallery { grid-template-columns: 1fr; }
+  .demand-gallery { --masonry-min: 9999px; }
   .floating-new-demand { right: 14px; bottom: 14px; width: 54px; height: 54px; }
   .app-shell:has(> .floating-new-demand) .global-timer { bottom: 82px; }
   .form-modal { max-height: 100vh; height: 100vh; border-radius: 0; }
