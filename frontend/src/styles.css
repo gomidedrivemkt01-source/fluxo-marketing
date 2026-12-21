@@ -269,7 +269,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .sidebar nav :is(button, a) { position: relative; display: grid; grid-template-columns: 25px 1fr auto; align-items: center; width: 100%; min-height: 39px; padding: 0 11px; border: 0; border-radius: 7px; color: #91a6b0; background: transparent; text-align: left; text-decoration: none; font-size: .82rem; font-weight: 600; }
 .sidebar nav :is(button, a):hover, .sidebar nav :is(button, a).active { color: #effaf9; background: rgba(72,213,197,.1); }
 .sidebar nav :is(button, a).active::before { content: ""; position: absolute; left: -11px; width: 3px; height: 22px; border-radius: 0 3px 3px 0; background: var(--teal); }
-.nav-icon, .focus-icon, .view-icon { display: inline-block; flex: 0 0 auto; background: currentColor; mask: var(--icon-source) center / contain no-repeat; -webkit-mask: var(--icon-source) center / contain no-repeat; }
+.nav-icon, .focus-icon, .view-icon, .filter-icon { display: inline-block; flex: 0 0 auto; background: currentColor; mask: var(--icon-source) center / contain no-repeat; -webkit-mask: var(--icon-source) center / contain no-repeat; }
 .sidebar nav :is(button, a) > .nav-icon { width: 17px; height: 17px; color: var(--teal); opacity: .82; transition: opacity .15s ease, transform .15s ease; }
 .sidebar nav :is(button, a):hover > .nav-icon, .sidebar nav :is(button, a).active > .nav-icon { opacity: 1; transform: scale(1.05); }
 .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -713,7 +713,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .work-control .compact-focus { width: 135px; }
 .work-control .work-results { padding-bottom: 90px; }
 .work-control .filter-toggle, .work-control .view-menu > summary { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; box-shadow: 0 5px 22px var(--shadow-color); font-size: 0; }
-.work-control .filter-toggle > span { font-size: 1.1rem; }
+.work-control .filter-toggle .filter-icon { width: 19px; height: 19px; }
 .work-control .filter-toggle b { position: absolute; transform: translate(18px, -17px); }
 .work-control .view-menu > summary::after, .work-control .view-menu > summary > span:not(.view-icon) { display: none; }
 .work-control .view-icon { width: 19px; height: 19px; }
@@ -742,7 +742,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .compact-focus select { grid-area: select; min-width: 0; padding: 0 17px 0 0; border: 0; outline: 0; color: var(--ink); background: transparent; font: inherit; font-size: .62rem; font-weight: 800; }
 .filter-toggle, .view-menu > summary { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font-size: .66rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .filter-toggle:hover, .filter-toggle.active, .view-menu > summary:hover, .view-menu[open] > summary { color: var(--teal-dark); border-color: color-mix(in srgb, var(--teal-dark) 44%, var(--line)); background: var(--surface-hover); }
-.filter-toggle > span { display: inline-block; font-size: .92rem; line-height: 1; transform: rotate(90deg); }
+.filter-toggle .filter-icon { width: 15px; height: 15px; }
 .filter-toggle b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; color: var(--on-primary); background: var(--teal-dark); font-size: .52rem; }
 .view-menu { position: relative; }
 .view-menu > summary { list-style: none; }
@@ -750,6 +750,16 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .view-menu > summary::after { content: "⌄"; margin-left: 3px; color: var(--muted); font-size: .67rem; }
 .view-menu > div { position: absolute; z-index: 20; top: calc(100% + 7px); right: 0; display: grid; min-width: 176px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: 0 14px 32px var(--shadow-color); }
 .view-menu > div button { display: flex; gap: 9px; align-items: center; min-height: 38px; padding: 0 11px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; text-align: left; font-size: .65rem; font-weight: 800; }
+/* Controles flutuantes de Demandas e Meu trabalho: cor "Destaques" da paleta ativa. */
+.work-control .work-toolbar-actions :is(.filter-toggle, .view-menu > summary, .compact-focus) { border-color: var(--orange); color: var(--on-highlight); background: var(--orange); }
+.work-control .work-toolbar-actions :is(.filter-toggle:hover, .filter-toggle.active, .view-menu > summary:hover, .view-menu[open] > summary) { border-color: color-mix(in srgb, var(--orange) 82%, #000); color: var(--on-highlight); background: color-mix(in srgb, var(--orange) 82%, #000); }
+.work-control .work-toolbar-actions .filter-toggle b { color: var(--on-primary); background: var(--teal-dark); box-shadow: 0 0 0 2px var(--surface); }
+.work-control .work-toolbar-actions .compact-focus > span:first-child, .work-control .work-toolbar-actions .compact-focus select, .work-control .work-toolbar-actions .compact-focus .focus-icon { color: var(--on-highlight); }
+.work-control .work-toolbar-actions .compact-focus option { color: var(--ink); background: var(--surface); }
+.work-control .work-toolbar-actions :is(.filter-toggle, .view-menu > summary):focus-visible { outline-color: var(--orange); }
+.work-control .work-search { border: 2px solid var(--orange); }
+.work-control .work-search > span { color: var(--orange); }
+.work-control .work-search:focus-within { border-color: var(--orange); box-shadow: 0 5px 22px var(--shadow-color), 0 0 0 3px color-mix(in srgb, var(--orange) 24%, transparent); }
 .view-menu > div button:hover, .view-menu > div button.active { color: var(--teal-dark); background: var(--surface-hover); }
 .view-icon { width: 12px; height: 12px; opacity: .78; }
 .work-filter-panel { display: grid; grid-template-columns: repeat(var(--filter-columns, 5), minmax(0, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface-soft); animation: filter-panel-in .16s ease-out; }

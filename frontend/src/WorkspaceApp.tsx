@@ -4,6 +4,7 @@ import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
 import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
 import { ChatGPTConnection } from "./features/integrations/ChatGPTConnection";
+import filterActionIcon from "./assets/actions/filter.svg";
 import accessIcon from "./assets/navigation/access.svg";
 import calendarIcon from "./assets/navigation/calendar.svg";
 import categoriesIcon from "./assets/navigation/categories.svg";
@@ -236,6 +237,7 @@ function themeStyle(preferences: ViewPreferences | undefined): CSSProperties {
     "--teal-dark": selected.colors.primary,
     "--teal": selected.colors.accent,
     "--orange": selected.colors.highlight,
+    "--on-highlight": contrastColor(selected.colors.highlight),
     "--line": `color-mix(in srgb, ${selected.colors.text} 15%, ${selected.colors.surface})`,
     "--line-strong": `color-mix(in srgb, ${selected.colors.text} 25%, ${selected.colors.surface})`,
     "--muted": `color-mix(in srgb, ${selected.colors.text} 62%, ${selected.colors.surface})`,
@@ -722,7 +724,7 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
       <label className="work-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar demanda, código, empresa ou pessoa" /></label>
       <div className="work-toolbar-actions">
         {mine && <label className="compact-focus"><span>Foco</span><select value={preferences.focusView} onChange={(event) => onPreferenceChange({ ...preferences, focusView: event.target.value as FocusView })}>{focusOptions.map((item) => <option value={item.id} key={item.id}>{item.label} · {counts?.[item.id] ?? 0}</option>)}</select><ThemeIcon src={currentFocus.icon} className="focus-icon" /></label>}
-        <button className={`filter-toggle${filtersOpen ? " active" : ""}`} type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><span aria-hidden="true">≡</span> Filtros{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
+        <button className={`filter-toggle${filtersOpen ? " active" : ""}`} type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><ThemeIcon src={filterActionIcon} className="filter-icon" /> Filtros{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
         <details className="view-menu"><summary><ThemeIcon src={preferences.demandView === "list" ? listViewIcon : kanbanViewIcon} className="view-icon" /><span>{preferences.demandView === "list" ? "Lista" : mine ? "Kanban" : "Galeria"}</span></summary><div><button className={preferences.demandView === "kanban" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "kanban" }); closeViewMenu(event); }}><ThemeIcon src={kanbanViewIcon} className="view-icon" />{mine ? "Kanban" : "Galeria"}</button><button className={preferences.demandView === "list" ? "active" : ""} onClick={(event) => { onPreferenceChange({ ...preferences, demandView: "list" }); closeViewMenu(event); }}><ThemeIcon src={listViewIcon} className="view-icon" />Lista</button><button onClick={(event) => { closeViewMenu(event); onCalendar(); }}><ThemeIcon src={calendarIcon} className="view-icon" />Calendário</button>{mine && <button onClick={(event) => { closeViewMenu(event); setShowColumns(true); }}>⚙ Minhas colunas</button>}</div></details>
       </div>
     </div>

@@ -376,7 +376,7 @@ export default function CalendarPage({
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M4 4h16l-6 7v7l-4 2v-9L4 4Z" />
+                <path d="M3 3h18l-7.23 10.6v4.35l-3.54 2.75V13.6Z" />
               </svg>
               <span>Filtros</span>
               {activeFilters > 0 && <b aria-hidden="true">{activeFilters}</b>}
