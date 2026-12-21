@@ -24,7 +24,7 @@ from app.api.errors import ApiError
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
 from app.database import get_db
-from app.demand_lifecycle import set_demand_status
+from app.demand_lifecycle import set_demand_status, timer_started
 from app.governance import (
     best_named_match,
     best_profile_match,
@@ -1428,7 +1428,13 @@ async def apply_trello(
                         demand.current_stage_id = stage.id
                         demand.workflow_id = import_bundle["workflow"].id
                         demand.workflow_version_id = import_bundle["version"].id
-                    demand.status = status
+                    demand.status = (
+                        "WAITING_EXECUTION"
+                        if status == "IN_PROGRESS"
+                        and demand.status != "IN_PROGRESS"
+                        and not timer_started(db, demand)
+                        else status
+                    )
                     demand.priority = priority_for_card(card, list_name, label_names)
                     demand.deadline_at = due
                     demand.archived_at = archived_at
@@ -1455,7 +1461,8 @@ async def apply_trello(
                     current_stage_id=stage.id,
                     workflow_id=import_bundle["workflow"].id,
                     workflow_version_id=import_bundle["version"].id,
-                    status=status,
+                    # A new card has no timer yet, so it cannot start in progress.
+                    status="WAITING_EXECUTION" if status == "IN_PROGRESS" else status,
                     priority=priority_for_card(card, list_name, label_names),
                     deadline_at=due,
                     source="trello_import",

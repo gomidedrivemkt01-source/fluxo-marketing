@@ -20,8 +20,6 @@ from app.models import (
     Company,
     Demand,
     DemandCategory,
-    DemandStageVisit,
-    DemandUpdate,
     TimeEntry,
     UserProfile,
     WorkflowStage,
@@ -66,40 +64,14 @@ def calendar_cards(
     except (ZoneInfoNotFoundError, ValueError):
         zone = ZoneInfo("America/Sao_Paulo")
     org = principal.membership.organization_id
-    started_statuses = ("IN_PROGRESS", "WAITING_APPROVAL", "SCHEDULED")
-    recorded_time = (
+    # A card only counts as started once a timer has been started on it.
+    timer_started = (
         select(TimeEntry.id)
         .where(
             TimeEntry.organization_id == org,
             TimeEntry.demand_id == Demand.id,
+            TimeEntry.source == "TIMER",
             TimeEntry.deleted_at.is_(None),
-        )
-        .exists()
-    )
-    stage_moved = (
-        select(DemandStageVisit.id)
-        .where(
-            DemandStageVisit.organization_id == org,
-            DemandStageVisit.demand_id == Demand.id,
-            DemandStageVisit.inferred.is_(False),
-            DemandStageVisit.action.in_(("ADVANCE", "SKIP", "RETURN")),
-        )
-        .exists()
-    )
-    prior_work = (
-        select(DemandUpdate.id)
-        .where(
-            DemandUpdate.demand_id == Demand.id,
-            or_(
-                DemandUpdate.kind == "DEMAND_COMPLETED",
-                and_(
-                    DemandUpdate.kind == "DEMAND_UPDATED",
-                    or_(
-                        DemandUpdate.payload["before"]["status"].astext.in_(started_statuses),
-                        DemandUpdate.payload["after"]["status"].astext.in_(started_statuses),
-                    ),
-                ),
-            ),
         )
         .exists()
     )
@@ -122,12 +94,7 @@ def calendar_cards(
                 Demand.priority,
                 Demand.deadline_at,
                 Demand.created_at,
-                or_(
-                    Demand.status.in_(started_statuses),
-                    recorded_time,
-                    stage_moved,
-                    prior_work,
-                ).label("has_started"),
+                timer_started.label("has_started"),
             )
             .outerjoin(Company, Company.id == Demand.primary_company_id)
             .outerjoin(DemandCategory, DemandCategory.id == Demand.category_id)

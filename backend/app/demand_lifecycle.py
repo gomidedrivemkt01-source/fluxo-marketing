@@ -9,6 +9,23 @@ from app.api.errors import ApiError
 from app.models import AuditEvent, Demand, DemandUpdate, TimeEntry, utc_now
 
 
+def timer_started(db: Session, demand: Demand) -> bool:
+    """A demand only counts as started once someone has started a timer on it."""
+    return (
+        db.scalar(
+            select(TimeEntry.id)
+            .where(
+                TimeEntry.demand_id == demand.id,
+                TimeEntry.organization_id == demand.organization_id,
+                TimeEntry.source == "TIMER",
+                TimeEntry.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def set_demand_status(
     db: Session,
     demand: Demand,
@@ -18,6 +35,17 @@ def set_demand_status(
     source: str,
 ) -> None:
     previous = demand.status
+    if status == "IN_PROGRESS" and previous != "IN_PROGRESS" and not timer_started(db, demand):
+        # Manual edits explain the rule; automatic sources (workflow, Daily) keep the card waiting.
+        if source == "interface":
+            raise ApiError(
+                409,
+                "timer_required_to_start",
+                "Inicie o timer da demanda antes de colocá-la em andamento.",
+            )
+        status = "WAITING_EXECUTION"
+        if previous == status:
+            return
     if status == "COMPLETED" and previous != "COMPLETED":
         active_timer = db.scalar(
             select(TimeEntry.id).where(

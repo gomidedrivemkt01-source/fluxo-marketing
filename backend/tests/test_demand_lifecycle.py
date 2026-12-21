@@ -102,7 +102,8 @@ def test_calendar_includes_completed_cards_and_respects_archives_dates_and_actua
             payload={"before": {"status": "IN_PROGRESS"}, "after": {"status": "BLOCKED"}},
         )
     )
-    assert read()[first.id].has_started
+    # Status history alone no longer counts as a start: only a timer does.
+    assert not read()[first.id].has_started
     second.deadline_at -= timedelta(microseconds=1)
     assert second.id in read()
     second.archived_at = first.deadline_at
@@ -112,6 +113,9 @@ def test_calendar_includes_completed_cards_and_respects_archives_dates_and_actua
     assert get_demand(first.id, s.principal, s.db).status == "COMPLETED"
     legacy.deleted_at = first.deadline_at
     assert set(read()) == {first.id}
+    set_demand_status(s.db, first, "IN_PROGRESS", actor_id=s.principal.profile.id, source="test")
+    assert not read()[first.id].has_started and read()[first.id].status == "WAITING_EXECUTION"
+    entry.deleted_at = None
     set_demand_status(s.db, first, "IN_PROGRESS", actor_id=s.principal.profile.id, source="test")
     assert read()[first.id].has_started and read()[first.id].status == "IN_PROGRESS"
 
@@ -141,9 +145,30 @@ def test_edit_completion_archives_preserves_metrics_and_can_reopen(setup):
     assert kinds.count("DEMAND_COMPLETED") == 1 and kinds.count("DEMAND_ARCHIVED") == 1
     report = operational_report(30, None, None, None, s.principal, s.db)
     assert report.summary.completed_demands == 2 and report.summary.tracked_minutes == 45
-    update_demand(card.id, edit(card, "IN_PROGRESS"), s.principal, s.db)
+    # Manual time is not a timer start, so the card cannot reopen as in progress.
+    with pytest.raises(ApiError) as blocked:
+        update_demand(card.id, edit(card, "IN_PROGRESS"), s.principal, s.db)
+    assert blocked.value.code == "timer_required_to_start"
+    update_demand(card.id, edit(card, "WAITING_EXECUTION"), s.principal, s.db)
     assert card.archived_at is None
     assert card.id in {item.id for item in list_demands(None, s.principal, s.db)}
+
+
+def test_card_only_goes_in_progress_after_a_timer_start(setup):
+    s = setup
+    publish(s)
+    card = s.cards[0]
+    card.status = "WAITING_EXECUTION"
+    s.db.flush()
+    with pytest.raises(ApiError) as blocked:
+        update_demand(card.id, edit(card, "IN_PROGRESS"), s.principal, s.db)
+    assert blocked.value.code == "timer_required_to_start" and card.status == "WAITING_EXECUTION"
+    # Automatic sources (workflow, Daily) keep the card waiting instead of failing.
+    set_demand_status(s.db, card, "IN_PROGRESS", actor_id=s.principal.profile.id, source="workflow")
+    assert card.status == "WAITING_EXECUTION"
+    start_timer(card.id, TimerStart(note=None), s.principal, s.db)
+    update_demand(card.id, edit(card, "IN_PROGRESS"), s.principal, s.db)
+    assert card.status == "IN_PROGRESS"
 
 
 def test_last_workflow_stage_completion_archives_once(setup):
