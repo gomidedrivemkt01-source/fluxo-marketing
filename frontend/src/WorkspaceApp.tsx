@@ -1,4 +1,5 @@
 import { type CSSProperties, FormEvent, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, AUTH_EXPIRED_EVENT, messageFrom, type Session } from "./api";
 import { useCardDrop } from "./features/files/useCardDrop";
 import { createClientId } from "./clientId";
@@ -718,7 +719,7 @@ function WorkBoard({ demands, stages, people, companies, categories, profile, mi
 
   return <section className={`work-control${galleryActive ? " gallery-active" : ""}${personalKanbanActive ? " personal-kanban-active" : ""}`}>
     <div className="work-toolbar">
-      <div className="work-toolbar-heading"><strong>{mine ? `Área de trabalho · ${profile?.name ?? ""}` : "Controle de demandas"}</strong><span>{visible.length} {visible.length === 1 ? "demanda" : "demandas"}</span></div>
+      {document.getElementById("workspace-heading") && createPortal(<div className="work-toolbar-heading"><strong>{mine ? `Área de trabalho · ${profile?.name ?? ""}` : "Controle de demandas"}</strong><span>{visible.length} {visible.length === 1 ? "demanda" : "demandas"}</span></div>, document.getElementById("workspace-heading")!)}
       <label className="work-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar demanda, código, empresa ou pessoa" /></label>
       <div className="work-toolbar-actions">
         {mine && <label className="compact-focus"><span>Foco</span><select value={preferences.focusView} onChange={(event) => onPreferenceChange({ ...preferences, focusView: event.target.value as FocusView })}>{focusOptions.map((item) => <option value={item.id} key={item.id}>{item.label} · {counts?.[item.id] ?? 0}</option>)}</select><ThemeIcon src={currentFocus.icon} className="focus-icon" /></label>}

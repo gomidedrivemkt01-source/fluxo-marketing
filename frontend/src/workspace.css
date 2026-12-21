@@ -26,6 +26,10 @@
 /* A floating navigation capsule, a transparent brand and an independent avatar. */
 .workspace-header { position: sticky; z-index: 30; top: 0; display: grid; grid-template-columns: minmax(130px, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 20px; flex: 0 0 auto; min-height: var(--header-height); padding: 20px var(--page-gutter); }
 .workspace-brand { justify-self: start; color: var(--ink); text-decoration: none; }
+#workspace-heading { position: absolute; left: calc(var(--page-gutter) + 165px); max-width: 200px; }
+#workspace-heading:empty { display: none; }
+@media (max-width: 950px) { #workspace-heading { left: calc(var(--page-gutter) + 145px); max-width: 130px; } }
+@media (max-width: 650px) { #workspace-heading { position: static; grid-column: 1 / -1; grid-row: 3; max-width: 100%; } }
 .workspace-brand .brand { gap: 8px; }
 .workspace-brand .brand-mark { width: 32px; height: 32px; padding: 7px 4px; background: transparent; }
 .workspace-brand .brand-mark i { background: var(--teal-dark); }
