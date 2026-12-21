@@ -47,6 +47,7 @@ class CalendarCardOut(BaseModel):
     status: str
     priority: str
     deadline_at: datetime | None
+    created_at: datetime
     has_started: bool
 
 
@@ -120,6 +121,7 @@ def calendar_cards(
                 Demand.status,
                 Demand.priority,
                 Demand.deadline_at,
+                Demand.created_at,
                 or_(
                     Demand.status.in_(started_statuses),
                     recorded_time,

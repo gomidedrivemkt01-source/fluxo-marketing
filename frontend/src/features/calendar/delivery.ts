@@ -15,6 +15,7 @@ export type CalendarCard = Pick<
   | "status"
   | "priority"
   | "deadlineAt"
+  | "createdAt"
 > & { hasStarted: boolean };
 
 export const deliveryLabels = {

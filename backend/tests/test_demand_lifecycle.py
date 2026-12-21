@@ -79,6 +79,7 @@ def test_calendar_includes_completed_cards_and_respects_archives_dates_and_actua
     assert set(result) == {first.id, legacy.id}
     assert not result[first.id].has_started and result[legacy.id].status == "COMPLETED"
     assert result[first.id].stage_name == s.stages[0].name
+    assert result[first.id].created_at == first.created_at  # Início da barra no Gantt.
     entry = TimeEntry(
         organization_id=s.org.id,
         demand_id=first.id,

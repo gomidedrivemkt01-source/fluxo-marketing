@@ -10,9 +10,11 @@ import {
   type DeliveryTone,
 } from "../features/calendar/delivery";
 import { useCalendarCards } from "../features/calendar/useCalendarCards";
+import { ganttRows } from "../features/calendar/gantt";
 import "../features/calendar/calendar.css";
 import calendarIcon from "../assets/navigation/calendar.svg";
 import listViewIcon from "../assets/views/list.svg";
+import ganttViewIcon from "../assets/views/gantt.svg";
 import type { Category, Company, Person } from "../WorkspaceApp";
 
 const statusNames: Record<string, string> = {
@@ -53,7 +55,8 @@ function AvatarView({ name, url }: { name: string; url?: string | null }) {
   );
 }
 
-type CalendarMode = "month" | "agenda";
+type CalendarMode = "month" | "agenda" | "gantt";
+const calendarModes: CalendarMode[] = ["month", "agenda", "gantt"];
 
 function calendarDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -91,6 +94,91 @@ function CalendarEvent({
   );
 }
 
+function CalendarGantt({
+  days,
+  cards,
+  todayKey,
+  timeZone,
+  now,
+  time,
+  onOpen,
+}: {
+  days: Date[];
+  cards: CalendarCard[];
+  todayKey: string;
+  timeZone: string;
+  now: number;
+  time: (card: CalendarCard) => string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const dayKeys = useMemo(() => days.map(calendarDateKey), [days]);
+  const rows = useMemo(() => ganttRows(cards, dayKeys, timeZone), [cards, dayKeys, timeZone]);
+  const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" });
+  const dayClass = (date: Date, key: string) =>
+    `${date.getDay() === 0 || date.getDay() === 6 ? " weekend" : ""}${key === todayKey ? " today" : ""}`;
+  return (
+    <div className="calendar-gantt-scroll">
+      <div className="calendar-gantt" style={{ "--gantt-days": days.length } as CSSProperties}>
+        <div className="calendar-gantt-head">
+          <span className="calendar-gantt-label">Material</span>
+          <div className="calendar-gantt-track">
+            {days.map((date, index) => (
+              <span className={"calendar-gantt-day" + dayClass(date, dayKeys[index]!)} key={index}>
+                <strong>{date.getDate()}</strong>
+                <small>{weekday.format(date)}</small>
+              </span>
+            ))}
+          </div>
+        </div>
+        {rows.length ? (
+          rows.map(({ card, from, to, clipped }) => {
+            const tone = deliveryTone(card, now);
+            const due = time(card);
+            return (
+              <div className="calendar-gantt-row" key={card.id}>
+                <button
+                  type="button"
+                  className="calendar-gantt-label"
+                  onClick={() => onOpen(card.id)}
+                >
+                  <strong>{card.title}</strong>
+                  <small>
+                    {card.companyName ?? "Sem empresa"} · {card.assigneeName ?? "Sem responsável"}
+                  </small>
+                </button>
+                <div className="calendar-gantt-track">
+                  {days.map((date, index) => (
+                    <span
+                      className={"calendar-gantt-cell" + dayClass(date, dayKeys[index]!)}
+                      key={index}
+                      style={{ gridColumn: index + 1 }}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    className={`calendar-gantt-bar${clipped ? " clipped" : ""}`}
+                    data-delivery={tone}
+                    style={{ gridColumn: `${from + 1} / ${to + 2}` }}
+                    onClick={() => onOpen(card.id)}
+                    title={`${card.title} · ${deliveryLabels[tone]}${due ? " · prazo " + due : ""}`}
+                  >
+                    <span>{deliveryLabels[tone]}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <p className="calendar-day-empty calendar-gantt-empty">
+            Nenhuma demanda com prazo neste mês.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function CalendarPage({
   profileId,
   timeZone: profileZone,
@@ -108,9 +196,10 @@ export default function CalendarPage({
   people: Person[];
   onOpen: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<CalendarMode>(() =>
-    window.localStorage.getItem("fluxo.calendar-mode") === "agenda" ? "agenda" : "month",
-  );
+  const [mode, setMode] = useState<CalendarMode>(() => {
+    const saved = window.localStorage.getItem("fluxo.calendar-mode");
+    return calendarModes.find((item) => item === saved) ?? "month";
+  });
   const [now, setNow] = useState(Date.now);
   const timeFormat = useMemo(() => {
     const options = { hour: "2-digit", minute: "2-digit" } as const;
@@ -329,6 +418,14 @@ export default function CalendarPage({
             >
               <ThemeIcon src={listViewIcon} className="view-icon" />
               Agenda por dia
+            </button>
+            <button
+              className={mode === "gantt" ? "active" : ""}
+              aria-pressed={mode === "gantt"}
+              onClick={() => setMode("gantt")}
+            >
+              <ThemeIcon src={ganttViewIcon} className="view-icon" />
+              Gantt
             </button>
           </div>
           <div className="calendar-navigation">
@@ -557,6 +654,16 @@ export default function CalendarPage({
               })}
             </div>
           </div>
+        ) : mode === "gantt" ? (
+          <CalendarGantt
+            days={monthDays}
+            cards={filtered}
+            todayKey={todayKey}
+            timeZone={timeZone}
+            now={now}
+            time={time}
+            onOpen={onOpen}
+          />
         ) : (
           <div className="calendar-agenda-scroll">
             <div className="calendar-agenda">

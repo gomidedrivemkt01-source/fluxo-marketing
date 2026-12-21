@@ -21,6 +21,7 @@ function card(
     stageName: null,
     priority: "NORMAL",
     deadlineAt: offset === null ? null : new Date(now + offset).toISOString(),
+    createdAt: new Date(now - 10 * day).toISOString(),
     hasStarted,
     status,
   };
