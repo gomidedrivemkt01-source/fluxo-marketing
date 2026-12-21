@@ -488,8 +488,7 @@ function WorkCard({ demand, canEdit, canTrack, onOpen, onTimerStart, dragging = 
     {canTrack && <button className="work-card-timer" type="button" draggable={false} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onTimerStart(); }} aria-label={`Iniciar timer de ${demand.title}`} title="Iniciar timer"><ActionIcon src={playActionIcon} /></button>}
     <button className="work-card-open" onClick={onOpen}>
       <CardCover demand={demand} variant="work" />
-      <span className="work-card-priority"><span className={`priority priority-${demand.priority.toLowerCase()}`}>{priorityNames[demand.priority] ?? demand.priority}</span></span>
-      <span className="card-company">{demand.companyColor && <i style={{ background: demand.companyColor }} />}{demand.companyName ?? "Sem empresa"}</span>
+      <span className="work-card-heading"><span className="card-company" title={demand.companyName ?? "Sem empresa"}>{demand.companyColor && <i style={{ background: demand.companyColor }} />}<span>{demand.companyName ?? "Sem empresa"}</span></span><span className={`priority priority-${demand.priority.toLowerCase()}`}>{priorityNames[demand.priority] ?? demand.priority}</span></span>
       <strong>{demand.title}</strong>
       <span className="work-card-info"><span className={`demand-status ${demand.status.toLowerCase()}`}>{statusNames[demand.status] ?? demand.status}</span><span className={overdue ? "overdue" : ""}>◷ {dateLabel(demand.deadlineAt)}</span></span>
       <span className="work-card-footer"><span>{demand.assigneeName ? <><AvatarView name={demand.assigneeName} url={demand.assigneeAvatarUrl} />{demand.assigneeName}</> : "Sem responsável"}</span><span className="work-card-footer-meta"><span>{demand.categoryName ?? "Sem categoria"}</span><code>{demand.publicId}</code></span></span>

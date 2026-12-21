@@ -852,14 +852,18 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .work-card[draggable="true"]:active { cursor: grabbing; }
 .work-card.dragging { opacity: .48; box-shadow: 0 16px 28px rgba(10,31,47,.16); transform: rotate(1.5deg) scale(.98); }
 .work-card-open { display: flex; flex-direction: column; width: 100%; padding: 13px; border: 0; color: inherit; background: transparent; text-align: left; }
+.work-card-heading { display: flex; width: 100%; min-height: 28px; gap: 8px; align-items: center; justify-content: space-between; }
+.work-card-heading .card-company { flex: 1 1 auto; min-width: 0; margin: 0; }
+.work-card-heading .card-company i { flex: 0 0 7px; }
+.work-card-heading .card-company > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-card-heading .priority { flex: 0 0 auto; min-height: 20px; padding: 0 7px; }
+.work-card:has(> .work-card-timer) .work-card-open:not(:has(.work-card-cover:not([hidden]))) .work-card-heading { padding-left: 36px; }
 .work-card-cover { width: calc(100% + 26px); height: 184px; max-height: 184px; margin: -13px -13px 12px; background: #403e3a; }
 .work-card-cover img { display: block; width: auto; height: auto; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; }
 .work-card-timer { position: absolute; z-index: 2; top: 12px; left: 13px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid color-mix(in srgb, var(--teal) 42%, #d7e3e5); border-radius: 50%; color: #fff; background: var(--teal-dark); box-shadow: 0 5px 13px rgba(8,127,118,.2); transition: box-shadow .16s ease, transform .16s ease, background .16s ease; }
 .work-card-timer:hover { background: var(--teal); box-shadow: 0 7px 17px rgba(8,127,118,.28); transform: translateY(-1px); }
 .work-card-timer:focus-visible { outline: 3px solid color-mix(in srgb, var(--teal) 28%, transparent); outline-offset: 2px; }
 .work-card-timer .action-icon { width: 13px; height: 13px; }
-.work-card-priority { display: flex; align-items: flex-start; justify-content: flex-end; min-height: 24px; }
-.work-card-priority .priority { min-height: 20px; padding: 0 7px; }
 .work-card-open > strong { margin: 9px 0 13px; color: var(--ink); font-size: .82rem; line-height: 1.4; }
 .work-card-info { display: flex; align-items: center; justify-content: space-between; gap: 7px; color: #83949c; font-size: .6rem; }
 .work-card-info .overdue, .grouped-list .overdue { color: #a13c3c; font-weight: 800; }
