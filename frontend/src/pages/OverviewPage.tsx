@@ -20,7 +20,7 @@ function Person({ demand }: { demand: Demand }) {
 type OverviewProps = {
   warningDays: number; demands: Demand[]; profileId: string; timeZone: string;
   canViewTeam: boolean; canCreate: boolean; onOpen: (demand: Demand) => void;
-  onCreate: () => void; onOpenId: (id: string) => void;
+  onOpenId: (id: string) => void;
 };
 const PersonalPerformance = lazy(() => import("../features/performance/PersonalPerformancePage"));
 
@@ -37,7 +37,7 @@ export default function OverviewPage(props: OverviewProps) {
   </div>;
 }
 
-function OverviewDashboard({ demands, profileId, timeZone, canViewTeam, canCreate, onOpen, onCreate, warningDays }: OverviewProps) {
+function OverviewDashboard({ demands, profileId, timeZone, canViewTeam, canCreate, onOpen, warningDays }: OverviewProps) {
   const [view, setView] = useViewState(profileId, "overview", { scope: canViewTeam ? "team" : "mine", period: "week", company: "ALL", person: "ALL", priority: "ALL", status: "ALL", query: "", queue: "ALL" });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(40);
@@ -77,11 +77,10 @@ function OverviewDashboard({ demands, profileId, timeZone, canViewTeam, canCreat
   function timer(demand: Demand) { window.dispatchEvent(new CustomEvent("fluxo:timer-start-request", { detail: { demandId: demand.id } })); }
   const date = new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(now);
   return <div className="overview-dashboard">
-    <header className="workspace-page-head overview-page-head"><div><h1>Visão geral</h1><p>{date}<span aria-hidden="true"> · </span>{filtered.length} demandas ativas</p></div><div className="page-head-actions">
+    <header className="overview-page-head"><p className="overview-context">{date}<span aria-hidden="true"> · </span>{filtered.length} demandas ativas</p><div className="page-head-actions">
       {canViewTeam && <label className="capsule-select"><span className="visually-hidden">Carteira da visão geral</span><select aria-label="Carteira da visão geral" value={view.scope} onChange={(event) => update({ scope: event.target.value, person: "ALL" })}><option value="team">Toda a equipe</option><option value="mine">Minha carteira</option></select><InterfaceIcon name="chevron" /></label>}
       <div className="overview-filter-control" ref={filtersRef}><button type="button" className={`quiet-control${filterCount ? " has-filters" : ""}`} ref={filtersTrigger} aria-label="Filtros da visão geral" aria-expanded={filtersOpen} aria-controls="overview-filters" onClick={() => setFiltersOpen((value) => !value)}><InterfaceIcon name="filter" /><span>Filtros</span>{filterCount > 0 && <b>{filterCount}</b>}</button>{filtersOpen && <section className="overview-filter-popover" id="overview-filters" aria-label="Filtrar visão geral"><header><strong>Filtrar visão geral</strong><button type="button" className="round-control" aria-label="Fechar filtros" onClick={() => { setFiltersOpen(false); filtersTrigger.current?.focus(); }}><InterfaceIcon name="close" /></button></header><div className="overview-filter-fields"><label>Marca<select aria-label="Marca da visão geral" value={view.company} onChange={(event) => update({ company: event.target.value })}><option value="ALL">Todas as marcas</option><option value="UNASSIGNED">Sem marca</option>{companyOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label><label>Responsável<select aria-label="Responsável da visão geral" value={view.person} onChange={(event) => update({ person: event.target.value })}><option value="ALL">Todos</option><option value="UNASSIGNED">Sem responsável</option>{peopleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label><label>Prioridade<select aria-label="Prioridade da visão geral" value={view.priority} onChange={(event) => update({ priority: event.target.value })}><option value="ALL">Todas</option><option value="LOW">Baixa</option><option value="NORMAL">Normal</option><option value="HIGH">Alta</option><option value="URGENT">Urgente</option></select></label><label>Situação da fila<select aria-label="Situação da fila" value={view.status} onChange={(event) => update({ status: event.target.value })}><option value="ALL">Todas as ativas</option>{Object.entries(statuses).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label></div><footer><button type="button" className="text-control" onClick={() => update({ company: "ALL", person: "ALL", priority: "ALL", status: "ALL", queue: "ALL" })}>Limpar filtros</button><button type="button" className="primary compact" onClick={() => setFiltersOpen(false)}>Ver resultados</button></footer></section>}</div>
       <label className="capsule-select period-control"><InterfaceIcon name="calendar" /><span className="visually-hidden">Período das entregas</span><select aria-label="Período das entregas" value={period} onChange={(event) => update({ period: event.target.value })}><option value="week">Esta semana</option><option value="14">Próximos 14 dias</option><option value="30">Próximos 30 dias</option></select><InterfaceIcon name="chevron" /></label>
-      {canCreate && <button type="button" className="primary page-primary" onClick={onCreate}><InterfaceIcon name="plus" />Nova demanda</button>}
     </div></header>
     <div className="overview-grid">
       <button className={`overview-metric${summary.overdue.length ? " attention" : ""}`} onClick={() => focusQueue("overdue")} aria-label={`${summary.overdue.length} demandas em atraso; ver na fila`}><span className="metric-top">Em atraso<InterfaceIcon name="clock" /></span><strong>{summary.overdue.length}</strong><span className="metric-bottom">{summary.overdue.length ? "Precisam de atenção" : "Prazos em dia"}<InterfaceIcon name="arrow" /></span></button>

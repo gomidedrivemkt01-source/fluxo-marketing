@@ -1926,12 +1926,12 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .warning-review-body .check { color: var(--ink); padding-top: 16px; border-top: 1px solid var(--line); }
 .warning-review-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 12px; padding: 18px 26px; border-top: 1px solid var(--line); background: var(--surface); }
 .warning-review-actions button { padding: 0 16px; }
-.global-timer-stack { position: fixed; z-index: 65; right: max(18px,2vw); bottom: 24px; display: grid; gap: 8px; width: min(330px,calc(100vw - 28px)); max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.global-timer-stack { position: fixed; z-index: 65; right: max(2px, calc(2vw - 16px)); bottom: 8px; display: grid; gap: 12px; width: min(362px, calc(100vw - 4px)); max-height: calc(100dvh - 160px); padding: 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .app-shell:has(> .floating-new-demand) .global-timer-stack { bottom: 96px; }
 .global-timer-stack.with-stage-dock { bottom: 101px; }
 .drawer-backdrop > .global-timer-stack {
   position: static; grid-area: 1 / 1; align-self: end; justify-self: stretch;
-  width: auto; min-width: 0; max-width: 330px; grid-auto-rows: max-content;
+  width: auto; min-width: 0; max-width: 362px; grid-auto-rows: max-content;
   margin: 8px 14px max(14px, env(safe-area-inset-bottom)) max(14px, 2vw, env(safe-area-inset-left));
 }
 .drawer-backdrop > .global-timer-stack + .task-drawer { max-width: calc(100vw - 240px); }
@@ -1955,7 +1955,7 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
   .bulk-model-actions { width: 100%; }
   .bulk-row dl { grid-template-columns: 1fr; }
   .bulk-confirm button { width: 100%; }
-  .global-timer-stack { right: 14px; }
+  .global-timer-stack { right: 2px; }
   .app-shell:has(> .floating-new-demand) .global-timer-stack { bottom: 82px; }
   .warning-review-body { padding: 16px; }
 }

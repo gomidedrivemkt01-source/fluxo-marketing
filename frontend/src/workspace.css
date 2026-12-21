@@ -10,6 +10,8 @@
 .top-navigation .workspace-page-head h1 { margin: 0; color: var(--ink); font-size: clamp(1.65rem, 2.25vw, 2.2rem); font-weight: 600; line-height: 1.2; letter-spacing: -.045em; }
 .top-navigation .workspace-page-head p { margin: 10px 0 0; color: var(--muted); font-size: .79rem; line-height: 1.5; }
 .top-navigation .page-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.overview-page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.overview-context { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
 .top-navigation .page-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 999px; box-shadow: none; font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .top-navigation :is(.quiet-control, .capsule-select) { display: inline-flex; position: relative; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--surface); font-size: .76rem; font-weight: 500; white-space: nowrap; }
 .top-navigation .capsule-select select { appearance: none; min-width: 0; height: 100%; padding: 0 21px 0 0; border: 0; border-radius: inherit; color: inherit; background: transparent; font-size: inherit; font-weight: inherit; outline-offset: -1px; cursor: pointer; }
@@ -22,7 +24,7 @@
 .top-navigation .round-control:hover { border-color: var(--line); background: var(--surface-hover); color: var(--teal-dark); }
 
 /* A floating navigation capsule, a transparent brand and an independent avatar. */
-.workspace-header { position: sticky; z-index: 30; top: 0; display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr); align-items: center; gap: 20px; flex: 0 0 auto; min-height: var(--header-height); padding: 20px var(--page-gutter); }
+.workspace-header { position: sticky; z-index: 30; top: 0; display: grid; grid-template-columns: minmax(130px, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 20px; flex: 0 0 auto; min-height: var(--header-height); padding: 20px var(--page-gutter); }
 .workspace-brand { justify-self: start; color: var(--ink); text-decoration: none; }
 .workspace-brand .brand { gap: 8px; }
 .workspace-brand .brand-mark { width: 32px; height: 32px; padding: 7px 4px; background: transparent; }
@@ -39,6 +41,7 @@
 .nav-group-trigger:hover, .nav-group-trigger[aria-expanded=true] { color: var(--on-sidebar); background: color-mix(in srgb, var(--on-sidebar) 9%, transparent); }
 .nav-group-trigger.active { color: var(--on-primary); background: var(--teal-dark); }
 .workspace-user-controls { display: flex; justify-self: end; align-items: center; gap: 15px; }
+.header-create-demand { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font-size: .76rem; font-weight: 600; white-space: nowrap; }
 .header-alert-trigger { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: var(--surface); color: var(--muted); }
 .header-alert-trigger:hover { border-color: var(--line); color: var(--ink); }
 .header-alert-trigger .interface-icon { width: 19px; height: 19px; }
@@ -256,6 +259,8 @@
   .header-popover.profile-popover { min-width: 210px; }
   .workspace-brand .brand strong { font-size: 1.2rem; }
   .workspace-user-controls { gap: 10px; }
+  .header-create-demand { width: 36px; min-height: 36px; padding: 0; }
+  .header-create-demand > span { display: none; }
   .overview-grid { gap: 16px; }
   .overview-metric { padding: 18px; gap: 15px; }
   .overview-metric > strong { font-size: 2.3rem; }
