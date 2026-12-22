@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 from pydantic import AnyHttpUrl
-from sqlalchemy import select
+from sqlalchemy import func, select
 from starlette.testclient import TestClient
 from test_management_postgres import setup as setup  # noqa: F401
 
@@ -18,6 +18,7 @@ from app.auth.dependencies import get_principal
 from app.database import get_db
 from app.main import app
 from app.models import (
+    AuditEvent,
     AuthAccount,
     Demand,
     McpGrant,
@@ -217,7 +218,17 @@ def test_tools_read_visible_cards_and_cite_them(web, setup):
     setup.db.commit()
     token = exchange(web)["access_token"]
     tools = rpc(web, token).json()["result"]["tools"]
-    assert {tool["name"] for tool in tools} == {"search", "fetch", "consultar_fila"}
+    assert {tool["name"] for tool in tools} == {
+        "search",
+        "fetch",
+        "consultar_fila",
+        "meu_dia",
+        "meu_desempenho",
+        "historico_card",
+        "agenda",
+        "relatorio_operacional",
+        "catalogos",
+    }
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
     search = call(web, token, "search", {"query": card.title})["structuredContent"]["results"]
     assert len(search) == 1 and search[0]["url"].endswith("/demands?card=" + str(card.id))
@@ -229,6 +240,18 @@ def test_tools_read_visible_cards_and_cite_them(web, setup):
     assert queue["total"] == 1 and queue["demandas"][0]["id"] == str(card.id)
     done = call(web, token, "consultar_fila", {"situacao": "COMPLETED"})["structuredContent"]
     assert done["total"] == 1 and done["demandas"][0]["id"] == str(completed.id)
+    history = call(web, token, "historico_card", {"id": card.public_id})["structuredContent"]
+    assert history["id"] == str(card.id) and history["responsavel"]
+    day = call(web, token, "meu_dia", {})["structuredContent"]
+    assert day["total_atrasadas"] == 1
+    assert (
+        setup.db.scalar(
+            select(func.count())
+            .select_from(AuditEvent)
+            .where(AuditEvent.event_type == "ASSISTANT_TOOL_CALLED", AuditEvent.source == "mcp")
+        )
+        >= 6
+    )
     for hidden in (other, foreign):
         assert call(web, token, "fetch", {"id": str(hidden.id)})["isError"]
     card.deleted_at = utc_now()

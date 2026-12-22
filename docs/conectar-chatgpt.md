@@ -18,10 +18,31 @@ A prévia em `127.0.0.1:18000` aceita testes de MCP feitos neste computador. O c
 3. Selecione **OAuth** e o registro por **Client ID Metadata Document (CIMD)**. O Fluxo verifica o documento oficial do ChatGPT e usa PKCE com S256. O único escopo de dados é `demands:read`. Caso o formulário solicite os escopos, inclua `offline_access` para manter a conexão por até 30 dias. [Autenticação de plugins](https://developers.openai.com/plugins/build/auth)
 4. Selecione o Fluxo em uma conversa, entre com sua conta da plataforma e clique em **Autorizar leitura**. O vínculo aparece em **Perfil → ChatGPT**. A opção **Desconectar minha conta** invalida os acessos concedidos por essa conta.
 
+## Ferramentas disponíveis
+
+Todas são de leitura e respeitam as permissões da plataforma. Cada consulta fica registrada na auditoria (`ASSISTANT_TOOL_CALLED`), com limite de 60 consultas por minuto por pessoa.
+
+| Ferramenta | O que responde |
+| --- | --- |
+| `search` | Até 30 cards por palavras do título, código, marca, etapa ou pessoa |
+| `fetch` | Um card com descrição e os cinco últimos comentários |
+| `consultar_fila` | Fila paginada com filtros de responsável, atraso, situação, empresa e prazo |
+| `meu_dia` | Cards ativos, atrasados, os que vencem no dia, timers rodando e o desempenho do dia da pessoa conectada |
+| `meu_desempenho` | Desempenho da pessoa conectada em até 31 dias |
+| `historico_card` | Linha do tempo do card, se o timer já foi iniciado e minutos por pessoa |
+| `agenda` | Cards com prazo entre duas datas, até 42 dias |
+| `relatorio_operacional` | Totais, distribuição, capacidade, prazos por etapa e cards que pedem atenção. Outras pessoas só para coordenação e administração |
+| `catalogos` | Nomes exatos de situações, empresas, categorias, etapas e pessoas |
+
+As mesmas ferramentas ficam em `backend/app/assistant/tools.py` e servirão ao chat interno e aos resumos por e-mail.
+
 ## Experimentar em uma conversa
 
 - “Quais das minhas demandas estão atrasadas? Mostre a etapa e o link de cada card.”
 - “Quais demandas da Gomide Contabilidade vencem esta semana e quem é o responsável atual?”
 - “Resuma a descrição e os últimos comentários da demanda DMD-2026-001081.”
+- “Como está meu dia? O que devo atacar primeiro?”
+- “Como foi meu desempenho nos últimos sete dias?”
+- “Quais prazos da equipe caem nas próximas duas semanas?”
 
 A fila traz as demandas ativas por padrão. Para consultar o histórico, peça as concluídas. O filtro de período considera a data de entrega no fuso horário do perfil. A busca devolve até 30 correspondências. A fila informa o total e permite percorrer páginas de 25 cards. A consulta individual inclui até cinco comentários recentes e uma descrição de até 12 mil caracteres.
