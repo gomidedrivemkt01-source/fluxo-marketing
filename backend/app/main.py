@@ -25,6 +25,7 @@ from app.api.catalogs import router as catalogs_router
 from app.api.collaboration import router as collaboration_router
 from app.api.daily_imports import router as daily_imports_router
 from app.api.demands import router as demands_router
+from app.api.email_settings import router as email_settings_router
 from app.api.errors import ApiError, api_error_handler
 from app.api.files import router as files_router
 from app.api.files import signed_router as signed_files_router
@@ -45,6 +46,7 @@ from app.core.config import get_settings
 from app.mcp_oauth import router as mcp_oauth_router
 from app.mcp_oauth import transport_available
 from app.mcp_server import McpEndpoint, create_mcp_app
+from app.planning_email import email_loop
 from app.retention import retention_loop
 
 settings = get_settings()
@@ -56,6 +58,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     retention_task = (
         asyncio.create_task(retention_loop()) if settings.retention_scheduler_enabled else None
     )
+    email_task = asyncio.create_task(email_loop()) if settings.email_scheduler_enabled else None
     try:
         async with AsyncExitStack() as stack:
             application.state.mcp = None
@@ -65,10 +68,11 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
                 application.state.mcp = mcp
             yield
     finally:
-        if retention_task is not None:
-            retention_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await retention_task
+        for task in (retention_task, email_task):
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
 
 
 app = FastAPI(
@@ -212,6 +216,7 @@ app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(performance_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(workspace_router, prefix="/api/v1")
+app.include_router(email_settings_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(mcp_oauth_router)
 app.include_router(timer_policy_router, prefix="/api/v1")

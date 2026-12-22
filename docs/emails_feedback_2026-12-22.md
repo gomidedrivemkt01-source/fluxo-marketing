@@ -1,6 +1,6 @@
 # Fase 3: e-mails de planejamento e de feedback
 
-Plano de 22/12/2026. Nada aqui está programado ainda.
+Plano de 22/12/2026. A etapa 3.1 está na versão 6.8.0 (migração `0029_planning_email`); as demais ainda não.
 
 ## Envios
 
@@ -81,6 +81,12 @@ Para ativar:
 ```
 docker compose exec app python -m app.send_test_email seu-email@empresa.com
 ```
+
+## Como usar a etapa 3.1
+
+Em **Gestão → E-mails de aviso** (Administrador e Coordenador): horário, dias, feriados, quem recebe, prévia e teste para si. O envio automático vem **desligado** e só começa depois de marcar "Enviar automaticamente" e salvar.
+
+Cada pessoa recebe no máximo um por dia; uma falha é repetida até três vezes. Se o servidor estiver parado no horário, o e-mail ainda sai até três horas depois; passado isso, o dia é pulado.
 
 ## Etapas
 

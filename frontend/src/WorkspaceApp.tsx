@@ -53,6 +53,7 @@ const loadGovernanceSettingsRoute = () => import("./features/governance/Governan
 const ActivityPanel = lazy(loadActivityPanel);
 const AssistantBubble = lazy(() => import("./features/assistant/AssistantBubble"));
 const AssistantPage = lazy(() => import("./features/assistant/AssistantPage"));
+const EmailSettingsPage = lazy(() => import("./features/emails/EmailSettingsPage"));
 const FilesPanel = lazy(loadFilesPanel);
 const TimePanel = lazy(loadTimePanel);
 const BulkDemandsRoute = lazy(() => import("./pages/BulkDemandsPage"));
@@ -121,7 +122,7 @@ export type Demand = {
 };
 type Profile = { profileId: string; name: string; email: string; timezone: string; role: string | null; revision: number; avatarUrl: string | null; preferences: ViewPreferences };
 type WorkspacePageData = { companies?: Company[] | null; categories?: Category[] | null; workflows?: Workflow[] | null; stages?: WorkflowStage[] | null; people?: Person[] | null; demands?: Demand[] | null; profile: Profile };
-type WorkspacePage = "overview" | "my-work" | "demands" | "calendar" | "bulk-demands" | "companies" | "team" | "reports" | "intelligence" | "workflows" | "categories" | "users" | "settings" | "profile" | "assistant";
+type WorkspacePage = "overview" | "my-work" | "demands" | "calendar" | "bulk-demands" | "companies" | "team" | "reports" | "intelligence" | "workflows" | "categories" | "users" | "settings" | "profile" | "assistant" | "emails";
 type DailyProposal = { proposalId: string; type: string; payload: Record<string, unknown> };
 type DailyItem = {
   id: string;
@@ -438,6 +439,7 @@ const pageTitles: Record<WorkspacePage, string> = {
   settings: "Configurações",
   profile: "Meu perfil",
   assistant: "Assistente",
+  emails: "E-mails de aviso",
 };
 
 const workspacePages = Object.keys(pageTitles) as WorkspacePage[];
@@ -1272,7 +1274,7 @@ function updateOperationalDemand(items: Demand[], updated: Demand): Demand[] {
 }
 
 function Dashboard({ session, logout, onSession }: { session: Session; logout: () => void; onSession: (session: Session) => void }) {
-  const adminPages: WorkspacePage[] = ["workflows", "categories", "users", "settings"];
+  const adminPages: WorkspacePage[] = ["workflows", "categories", "users", "settings", "emails"];
   const adminOnlyPages: WorkspacePage[] = ["settings"];
   const canManage = session.role === "admin" || session.role === "coordinator"; const canCreate = session.role !== "viewer";
   const canOpenPage = (value: WorkspacePage) => (canManage || !adminPages.includes(value)) && (session.role === "admin" || !adminOnlyPages.includes(value));
@@ -1335,7 +1337,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   }
   async function loadRouteData(target: WorkspacePage, force = false, foreground = true) {
     // The assistant page reads its own data.
-    if (target === "assistant" || (!force && loadedPages.current.has(target))) { if (foreground) { setPageLoading(false); setPageLoadError(""); } return; }
+    if (target === "assistant" || target === "emails" || (!force && loadedPages.current.has(target))) { if (foreground) { setPageLoading(false); setPageLoadError(""); } return; }
     const request = foreground ? ++routeRequest.current : routeRequest.current;
     if (foreground) { setPageLoading(true); setPageLoadError(""); }
     try {
@@ -1463,7 +1465,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
     { label: "Trabalho", links: [{ id: "overview", icon: homeIcon, label: "Visão geral" }, { id: "my-work", icon: myWorkIcon, label: "Meu trabalho" }, { id: "demands", icon: demandsIcon, label: "Demandas" }, { id: "calendar", icon: calendarIcon, label: "Calendário" }, { id: "bulk-demands", icon: demandsIcon, label: "Demandas em massa" }, { id: "assistant", icon: assistantIcon, label: "Assistente · Beta" }] },
     { label: "Equipe", links: [{ id: "companies", icon: companiesIcon, label: "Empresas" }, { id: "team", icon: teamIcon, label: "Equipe" }] },
     { label: "Análise", links: [{ id: "reports", icon: reportsIcon, label: "Relatórios" }, { id: "intelligence", icon: dailyIcon, label: "Dailys", badge: imports.filter((item) => item.state === "reviewing").length }] },
-    ...(canManage ? [{ label: "Gestão", links: [{ id: "workflows", icon: workflowIcon, label: "Workflows" }, { id: "categories", icon: categoriesIcon, label: "Categorias" }, { id: "users", icon: accessIcon, label: "Acessos", badge: pending.length }, ...(session.role === "admin" ? [{ id: "settings", icon: settingsIcon, label: "Configurações" }] : [])] }] : []),
+    ...(canManage ? [{ label: "Gestão", links: [{ id: "workflows", icon: workflowIcon, label: "Workflows" }, { id: "categories", icon: categoriesIcon, label: "Categorias" }, { id: "users", icon: accessIcon, label: "Acessos", badge: pending.length }, { id: "emails", icon: dailyIcon, label: "E-mails de aviso" }, ...(session.role === "admin" ? [{ id: "settings", icon: settingsIcon, label: "Configurações" }] : [])] }] : []),
   ];
   const personalAlerts = notificationInbox?.items.map(item => ({ id: item.id, title: item.title, reason: `${item.participating ? "Sua participação · " : ""}${item.reason}`, deadline: dateLabel(item.deadlineAt) })) ?? [];
   const deadlineWarningDays = notificationInbox?.policy.enabled && notificationInbox.policy.dueSoon ? notificationInbox.policy.warningDays : 0;
@@ -1477,6 +1479,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else if (page === "bulk-demands") content = <BulkDemandsRoute canCreate={canCreate} onCreated={() => { for (const target of ["demands", "my-work", "overview", "calendar"] as WorkspacePage[]) loadedPages.current.delete(target); }} onShowDemands={() => go("demands")} />;
   else if (page === "companies") content = <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow dark">Cadastros ativos</span><h3>Empresas atendidas</h3></div>{canManage && <button className="small-button" onClick={() => setCatalogModal({ kind: "company" })}>+ Nova empresa</button>}</div>{companies.length ? <div className="entity-cards">{companies.map((company) => <article key={company.id}><i style={{ background: company.color }} /><div><strong>{company.name}</strong><span>{company.shortName} · {company.code}</span><p>{company.description || "Sem descrição cadastrada."}</p></div>{canManage && <div className="entity-actions"><button className="table-action" onClick={() => setCatalogModal({ kind: "company", item: company })}>Editar</button><button className="table-action danger-text" disabled={removingCompany === company.id} onClick={() => void removeCompany(company)}>{removingCompany === company.id ? "Excluindo…" : "Excluir"}</button></div>}</article>)}</div> : <div className="empty-state"><span>▦</span><h3>Nenhuma empresa cadastrada</h3></div>}</section>;
   else if (page === "assistant") content = <AssistantPage showSetup={session.role === "admin"} onOpenCard={(id) => void openDemandById(id, true)} />;
+  else if (page === "emails") content = <EmailSettingsPage />;
   else if (page === "team") content = canManage ? <TeamRoute users={users} isAdmin={session.role === "admin"} ownProfileId={profile?.profileId} onReload={loadData} /> : <Notice>A gestão da equipe está disponível para administradores e coordenadores.</Notice>;
   else if (page === "reports") content = <ReportsRoute profileId={profile?.profileId ?? ""} key={profile?.profileId} canViewTeam={canManage} people={people} onOpen={(demandId) => void openDemandById(demandId)} />;
   else if (page === "intelligence") content = <section className="panel page-panel"><div className="intelligence-hero"><div><span className="beta-chip">Beta</span><h3>Importação assistida de Dailys</h3><p>Envie um JSON analisado e escolha, item por item, qual card receberá a informação. Nenhuma alteração é aplicada sem sua revisão.</p></div>{canManage && <button className="primary action-primary" onClick={() => { setResumeImport(null); setShowImport(true); }}>Importar JSON</button>}</div>{imports.length ? <div className="table-wrap"><table><thead><tr><th>Relatório</th><th>Progresso</th><th>Situação</th><th>Ação</th></tr></thead><tbody>{imports.map((item) => <tr key={item.id}><td><strong>{item.sourceLabel}</strong><small className="table-subtitle">{item.filename}</small></td><td>{item.reviewedItems} de {item.totalItems}</td><td><span className={`import-state ${item.state}`}>{item.state === "applied" ? "Aplicada" : "Em revisão"}</span></td><td>{item.state === "reviewing" ? <button className="table-action" onClick={() => { setResumeImport(item); setShowImport(true); }}>Continuar revisão</button> : "Concluída"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><span>◇</span><h3>Nenhuma importação realizada</h3><p>Este recurso complementa o trabalho manual quando houver um relatório estruturado.</p></div>}</section>;

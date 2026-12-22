@@ -1,11 +1,12 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -1223,3 +1224,54 @@ class AssistantMessage(Base):
     role: Mapped[str] = mapped_column(String(10))
     content: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class EmailSettings(Base):
+    """When the organization's notification e-mails go out. Off until someone turns them on."""
+
+    __tablename__ = "email_settings"
+    __table_args__ = {"schema": "app"}
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("app.organizations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    planning_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    planning_time: Mapped[str] = mapped_column(String(5), default="07:30")
+    # 0 is Monday.
+    planning_days: Mapped[list[int]] = mapped_column(JSONB, default=lambda: [0, 1, 2, 3, 4])
+    holidays: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    excluded_profile_ids: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app.user_profiles.id", ondelete="SET NULL")
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class EmailDelivery(Base):
+    """One scheduled e-mail per person and day, claimed before sending so it never repeats."""
+
+    __tablename__ = "email_deliveries"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "user_profile_id", "kind", "day", name="uq_email_delivery_day"
+        ),
+        {"schema": "app"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app.organizations.id", ondelete="CASCADE")
+    )
+    user_profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app.user_profiles.id", ondelete="CASCADE")
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    day: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10))
+    attempts: Mapped[int] = mapped_column(Integer, default=1)
+    error: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
