@@ -50,6 +50,9 @@
 .header-alert-trigger:hover { border-color: var(--line); color: var(--ink); }
 .header-alert-trigger .interface-icon { width: 19px; height: 19px; }
 .header-alert-trigger i { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border: 1px solid var(--surface); border-radius: 50%; background: var(--orange); }
+.header-assistant-trigger { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 50%; color: var(--muted); background: var(--surface); }
+.header-assistant-trigger:hover { border-color: var(--line); color: var(--ink); }
+.header-assistant-trigger .interface-icon { width: 19px; height: 19px; }
 .header-avatar-trigger { display: grid; place-items: center; overflow: hidden; width: 39px; height: 39px; padding: 0; border: 2px solid var(--surface); border-radius: 50%; color: var(--on-primary); background: var(--teal-dark); }
 .header-avatar-trigger img { width: 100%; height: 100%; object-fit: cover; }
 .header-avatar-trigger span { font-size: .85rem; font-weight: 600; }

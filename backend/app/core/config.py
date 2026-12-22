@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     allow_insecure_http: bool = False
     allowed_origins: list[str] = ["http://localhost:5173"]
     retention_scheduler_enabled: bool = True
+    # Chat interno. Sem chave, o chat fica desligado e o restante da plataforma não muda.
+    anthropic_api_key: SecretStr | None = None
+    assistant_model: str = "claude-opus-5-6"
+    assistant_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    assistant_daily_limit: int = Field(default=60, ge=1, le=10000)
 
     @field_validator("allowed_origins")
     @classmethod

@@ -916,7 +916,9 @@ class DemandWatcher(Base):
 class DemandFile(Base):
     __tablename__ = "demand_files"
     __table_args__ = (
-        Index("ix_demand_files_comment", "comment_id", postgresql_where=text("comment_id IS NOT NULL")),
+        Index(
+            "ix_demand_files_comment", "comment_id", postgresql_where=text("comment_id IS NOT NULL")
+        ),
         Index("ix_demand_files_demand_created", "demand_id", "created_at"),
         UniqueConstraint("storage_bucket", "storage_path", name="uq_demand_file_storage_path"),
         UniqueConstraint(
@@ -1185,3 +1187,39 @@ class PrivacyAcknowledgement(Base):
         UUID(as_uuid=True), ForeignKey("app.privacy_notice_versions.id", ondelete="RESTRICT")
     )
     acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AssistantConversation(Base):
+    __tablename__ = "assistant_conversations"
+    __table_args__ = (
+        Index("ix_assistant_conversations_owner", "membership_id", "updated_at"),
+        {"schema": "app"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    membership_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app.memberships.id", ondelete="CASCADE")
+    )
+    title: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AssistantMessage(Base):
+    """One API message, stored exactly as sent or received so history is only appended."""
+
+    __tablename__ = "assistant_messages"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "position", name="uq_assistant_message_position"),
+        {"schema": "app"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("app.assistant_conversations.id", ondelete="CASCADE"),
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String(10))
+    content: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

@@ -1,4 +1,4 @@
-type IconName = "bell" | "search" | "filter" | "plus" | "arrow" | "chevron" | "clock" | "check" | "calendar" | "close";
+type IconName = "bell" | "search" | "filter" | "plus" | "arrow" | "chevron" | "clock" | "check" | "calendar" | "close" | "chat";
 
 const paths: Record<IconName, string> = {
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
@@ -11,6 +11,7 @@ const paths: Record<IconName, string> = {
   check: "m5 12 4 4L19 6",
   calendar: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
   close: "m6 6 12 12M6 18 18 6",
+  chat: "M4 5h16v11H9l-5 4V5Z",
 };
 
 export function InterfaceIcon({ name }: { name: IconName }) {

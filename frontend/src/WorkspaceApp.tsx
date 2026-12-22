@@ -50,6 +50,7 @@ const loadReportsRoute = () => import("./pages/ReportsPage");
 const loadWorkflowRoute = () => import("./pages/WorkflowPage");
 const loadGovernanceSettingsRoute = () => import("./features/governance/GovernanceSettings").then((module) => ({ default: module.GovernanceSettings }));
 const ActivityPanel = lazy(loadActivityPanel);
+const AssistantPanel = lazy(() => import("./features/assistant/AssistantPanel"));
 const FilesPanel = lazy(loadFilesPanel);
 const TimePanel = lazy(loadTimePanel);
 const BulkDemandsRoute = lazy(() => import("./pages/BulkDemandsPage"));
@@ -1277,6 +1278,8 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const [companies, setCompanies] = useState<Company[]>([]); const [categories, setCategories] = useState<Category[]>([]); const [workflows, setWorkflows] = useState<Workflow[]>([]); const [managedWorkflows, setManagedWorkflows] = useState<Workflow[]>([]); const [stages, setStages] = useState<WorkflowStage[]>([]); const [workflowStages, setWorkflowStages] = useState<WorkflowStage[]>([]); const [people, setPeople] = useState<Person[]>([]); const [users, setUsers] = useState<User[]>([]); const [demands, setDemands] = useState<Demand[]>([]); const [imports, setImports] = useState<DailyImport[]>([]); const [profile, setProfile] = useState<Profile | null>(null); const [error, setError] = useState(""); const [showImport, setShowImport] = useState(false); const [showCreate, setShowCreate] = useState(false); const [resumeImport, setResumeImport] = useState<DailyImport | null>(null); const [catalogModal, setCatalogModal] = useState<{ kind: "company" | "category"; item?: Company | Category | null } | null>(null); const [briefingCategory, setBriefingCategory] = useState<Category | null>(null); const [selectedDemand, setSelectedDemand] = useState<Demand | null>(null); const [drawerDemand, setDrawerDemand] = useState<Demand | null>(null); const [approvalRoles, setApprovalRoles] = useState<Record<string, string>>({}); const [accessRoles, setAccessRoles] = useState<Record<string, string>>({}); const [approvingUser, setApprovingUser] = useState(""); const [savingUser, setSavingUser] = useState(""); const [temporaryPassword, setTemporaryPassword] = useState<{ name: string; password: string } | null>(null); const [removingCompany, setRemovingCompany] = useState("");
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]); const [roleAssignments, setRoleAssignments] = useState<JobRoleAssignment[]>([]);
   const [selectedDemandTab, setSelectedDemandTab] = useState<DemandDetailTab>("overview"); const [showQuickCapture, setShowQuickCapture] = useState(false);
+  const [assistantEnabled, setAssistantEnabled] = useState(false); const [assistantMounted, setAssistantMounted] = useState(false); const [assistantOpen, setAssistantOpen] = useState(false);
+  useEffect(() => { api<{ enabled: boolean }>("/assistant/status").then((status) => setAssistantEnabled(status.enabled)).catch(() => setAssistantEnabled(false)); }, []);
   const [pageLoading, setPageLoading] = useState(true);
   const [pageLoadError, setPageLoadError] = useState("");
   const [notificationInbox, setNotificationInbox] = useState<NotificationInbox | null>(null);
@@ -1480,11 +1483,12 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else content = <GovernanceSettingsRoute onReload={loadData} />;
   if (page === "users" && session.role === "admin" && !selectedDemand) content = <>{content}<RemovedAccessList users={users} ownProfileId={profile?.profileId} onReload={loadData} /></>;
   return <div className="app-shell top-navigation" style={themeStyle(profile?.preferences)}>
-    <WorkspaceHeader brand={<Brand />} groups={navigation} page={page} name={profile?.name ?? session.name} role={session.role ? roleNames[session.role] ?? session.role : "Sem perfil"} avatarUrl={profile?.avatarUrl} alerts={personalAlerts} onGo={(target) => go(target as WorkspacePage)} onLogout={logout} onPreload={(target) => preloadPageModule(target as WorkspacePage)} onLoadAlerts={refreshNotifications} onCreateDemand={canCreate && workAreaPages.has(page) && !selectedDemand ? () => void openCreateDemand() : undefined} onOpenAlert={(id) => void openDemandById(id)} />
+    <WorkspaceHeader brand={<Brand />} groups={navigation} page={page} name={profile?.name ?? session.name} role={session.role ? roleNames[session.role] ?? session.role : "Sem perfil"} avatarUrl={profile?.avatarUrl} alerts={personalAlerts} onGo={(target) => go(target as WorkspacePage)} onLogout={logout} onPreload={(target) => preloadPageModule(target as WorkspacePage)} onLoadAlerts={refreshNotifications} onCreateDemand={canCreate && workAreaPages.has(page) && !selectedDemand ? () => void openCreateDemand() : undefined} onOpenAlert={(id) => void openDemandById(id)} onOpenAssistant={assistantEnabled ? () => { setAssistantMounted(true); setAssistantOpen(true); } : undefined} />
     <main id="main-workspace" className={`workspace${selectedDemand ? " demand-open" : ""}`}>
       {error && <Notice>{error}</Notice>}<Suspense fallback={<section className="panel feature-loading route-loading"><span className="loader" /></section>}>{content}</Suspense>
     </main>
     <WarningReview />
+    {assistantMounted && <Suspense fallback={null}><AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} onOpenCard={(id) => { setAssistantOpen(false); void openDemandById(id, true); }} /></Suspense>}
     <div className={drawerDemand ? "drawer-backdrop" : "timer-layer"}
       role={drawerDemand ? "dialog" : undefined} aria-modal={drawerDemand ? true : undefined}
       aria-labelledby={drawerDemand ? "task-drawer-title" : undefined}

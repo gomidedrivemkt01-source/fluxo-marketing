@@ -18,6 +18,7 @@ from starlette.responses import Response
 from starlette.routing import Route
 
 from app.api.analytics import router as analytics_router
+from app.api.assistant import router as assistant_router
 from app.api.bulk_demands import router as bulk_demands_router
 from app.api.calendar import router as calendar_router
 from app.api.catalogs import router as catalogs_router
@@ -211,6 +212,7 @@ app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(performance_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(workspace_router, prefix="/api/v1")
+app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(mcp_oauth_router)
 app.include_router(timer_policy_router, prefix="/api/v1")
 app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))
