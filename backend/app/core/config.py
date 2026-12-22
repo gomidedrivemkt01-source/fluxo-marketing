@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     assistant_model: str = "claude-opus-5-6"
     assistant_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     assistant_daily_limit: int = Field(default=60, ge=1, le=10000)
+    # Envio de e-mails. Sem usuário e senha, nada é enviado.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from_name: str = "Fluxo Marketing (não responda)"
 
     @field_validator("allowed_origins")
     @classmethod

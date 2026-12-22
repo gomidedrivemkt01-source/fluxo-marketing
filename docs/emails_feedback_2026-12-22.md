@@ -67,6 +67,21 @@ Cada alteração fica registrada na auditoria.
 - Links para os cards apontam para o endereço interno e só abrem na rede da empresa.
 - Os textos são montados com números e listas, sem depender da chave do Claude.
 
+## Conta de envio
+
+Gmail gratuito `gomidedrivemkt01@gmail.com`, por `smtp.gmail.com:587`. Fontes de terceiros indicam limite de 500 mensagens por dia em contas pessoais; confirmar na ajuda do Google. Para este uso (poucas dezenas por dia) sobra.
+
+Para ativar:
+
+1. Na conta, ligar a verificação em duas etapas: <https://myaccount.google.com/signinoptions/two-step-verification>.
+2. Criar uma senha de app chamada `Fluxo Marketing`: <https://myaccount.google.com/apppasswords>.
+3. No `.env` do servidor, preencher `APP_SMTP_USERNAME` com o endereço e `APP_SMTP_PASSWORD` com a senha de app, sem espaços.
+4. Depois de ativar a versão que tem o envio, testar:
+
+```
+docker compose exec app python -m app.send_test_email seu-email@empresa.com
+```
+
 ## Etapas
 
 1. **3.1:** configurações, prévia e Suporte de Planejamento.
@@ -76,6 +91,5 @@ Cada alteração fica registrada na auditoria.
 
 ## Em aberto
 
-- Qual provedor enviará o `noreply` (Google Workspace, Microsoft 365 ou outro).
 - Regra do tempo conquistado, descrita acima.
 - Se Coordenadores também recebem o feedback da equipe (padrão proposto: só Administradores, ajustável na tela).
