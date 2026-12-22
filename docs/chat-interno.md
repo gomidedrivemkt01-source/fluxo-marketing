@@ -1,6 +1,6 @@
 # Assistente dentro do Fluxo Marketing
 
-O botão de conversa no topo abre um painel em que cada pessoa pergunta sobre demandas, prazos, andamento e desempenho. As respostas vêm do Claude, que consulta as mesmas ferramentas do MCP, com as permissões de quem pergunta. O assistente apenas consulta: não altera cards, timers nem cadastros.
+O botão de conversa no topo abre um balão de nova conversa; **Abrir em nova aba** leva à página completa (`/assistant`), com o histórico. Nele cada pessoa pergunta sobre demandas, prazos, andamento e desempenho. As respostas vêm do Claude, que consulta as mesmas ferramentas do MCP, com as permissões de quem pergunta. O assistente apenas consulta: não altera cards, timers nem cadastros.
 
 ## Ativar no servidor
 
@@ -9,7 +9,7 @@ O botão de conversa no topo abre um painel em que cada pessoa pergunta sobre de
 3. Recompile com `docker compose up -d --build app`. A migração `0028_assistant_chat` cria as tabelas de conversas. Faça o backup do banco antes.
 4. O servidor precisa de acesso de saída a `api.anthropic.com` por HTTPS.
 
-Sem a chave, o botão não aparece e o restante da plataforma funciona como antes.
+Sem a chave, o assistente fica visível em modo beta: o balão e a página abrem, mas o envio fica desativado e nada é enviado à Anthropic. Administradores veem ali o que falta configurar.
 
 ## Ajustes
 
