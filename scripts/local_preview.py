@@ -95,6 +95,8 @@ def app_env(settings: dict, database: str, storage: Path) -> dict[str, str]:
         APP_COOKIE_SECURE="false",
         APP_ALLOWED_ORIGINS=json.dumps([URL]),
         APP_RETENTION_SCHEDULER_ENABLED="false",
+        # A prévia usa dados reais: nunca envia e-mails agendados.
+        APP_EMAIL_SCHEDULER_ENABLED="false",
         PYTHONPATH=str(ROOT / "backend"),
     )
     return env
