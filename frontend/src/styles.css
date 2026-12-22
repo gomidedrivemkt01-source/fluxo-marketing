@@ -1984,6 +1984,14 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 }
 .app-shell .global-timer-stack .global-timer { position: relative; top: auto; right: auto; bottom: auto; min-width: 0; width: 100%; grid-template-columns: 44px minmax(0,1fr) auto; border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: 0 3px 14px var(--shadow-color); }
 .global-timer-stack .timer-orb { width: 42px; height: 42px; }
+.timer-minimize { width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); box-shadow: 0 3px 14px var(--shadow-color); font-size: .74rem; font-weight: 600; }
+.timer-minimize:hover { background: var(--surface-hover); }
+.global-timer-stack.minimized { width: auto; overflow: visible; }
+.drawer-backdrop > .global-timer-stack.minimized { justify-self: start; }
+.timer-minimized { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: #d23b32; background: var(--surface); box-shadow: 0 8px 24px var(--shadow-color); }
+.timer-minimized svg { width: 30px; height: 30px; }
+.timer-minimized span { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; color: #fff; background: #d23b32; font-size: .66rem; font-weight: 700; }
+.timer-minimized:hover { transform: translateY(-2px); }
 .global-timer-stack .global-timer-copy strong { color: var(--ink); }
 .global-timer-stack .global-timer-copy span { color: var(--muted); }
 .timer-demand-title { display: block; overflow: hidden; margin-top: 4px; color: var(--muted); font-size: .65rem; text-overflow: ellipsis; white-space: nowrap; }

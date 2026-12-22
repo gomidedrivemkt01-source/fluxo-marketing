@@ -19,6 +19,25 @@ type ActiveTimer = {
 };
 type CurrentDemand = { id: string; publicId: string; title: string } | null;
 
+const MINIMIZED_KEY = "fluxo:timers-minimized";
+
+function storedMinimized(): boolean {
+  try { return window.localStorage.getItem(MINIMIZED_KEY) === "1"; }
+  catch { return false; }
+}
+
+function StopwatchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <rect x="9.2" y="0.8" width="5.6" height="2.2" rx="0.7" />
+      <rect x="11" y="2.5" width="2" height="2.5" />
+      <rect x="17.6" y="3.9" width="3.6" height="2.2" rx="0.5" transform="rotate(45 19.4 5)" />
+      <circle cx="12" cy="14" r="8.6" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M12 14V8.6A5.4 5.4 0 1 1 6.6 14Z" />
+    </svg>
+  );
+}
+
 function clockLabel(timer: TimerEntry | null, now: number): string {
   const seconds =
     (timer?.durationMinutes ?? 0) * 60 +
@@ -54,6 +73,7 @@ export function GlobalTimer({
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [minimized, setMinimized] = useState(storedMinimized);
   const [now, setNow] = useState(Date.now());
   const stackRef = useRef<HTMLElement>(null);
   const requestBusy = useRef(false);
@@ -145,6 +165,13 @@ export function GlobalTimer({
       ? currentDemand
       : null;
   const visible = loaded && Boolean(active.length || idleDemand || error);
+  // Only open timers can be tucked away, and a warning always brings the list back.
+  const collapsed = minimized && active.length > 0 && !error;
+  function minimize(value: boolean) {
+    setMinimized(value);
+    try { window.localStorage.setItem(MINIMIZED_KEY, value ? "1" : "0"); }
+    catch { /* The choice still holds until the page is reloaded. */ }
+  }
   useEffect(() => {
     const stack = stackRef.current;
     const shell = stack?.closest<HTMLElement>(".app-shell");
@@ -160,8 +187,27 @@ export function GlobalTimer({
       window.removeEventListener("resize", measure);
       shell.style.removeProperty("--card-timer-inset");
     };
-  }, [visible, hasStageDock, inDrawer]);
+  }, [visible, hasStageDock, inDrawer, collapsed]);
   if (!visible) return null;
+  if (collapsed)
+    return (
+      <aside
+        className={`global-timer-stack minimized${hasStageDock ? " with-stage-dock" : ""}`}
+        ref={stackRef}
+        aria-label="Meus timers"
+      >
+        <button
+          className="timer-minimized"
+          type="button"
+          onClick={() => minimize(false)}
+          aria-label={`Mostrar timers (${active.length} ${active.length === 1 ? "aberto" : "abertos"})`}
+          title="Mostrar timers"
+        >
+          <StopwatchIcon />
+          {active.length > 1 && <span aria-hidden="true">{active.length}</span>}
+        </button>
+      </aside>
+    );
   return (
     <aside
       className={`global-timer-stack${hasStageDock ? " with-stage-dock" : ""}`}
@@ -178,6 +224,11 @@ export function GlobalTimer({
             ×
           </button>
         </div>
+      )}
+      {active.length > 0 && (
+        <button className="timer-minimize" type="button" onClick={() => minimize(true)}>
+          Minimizar timers
+        </button>
       )}
       {active.length > 1 && (
         <small className="timer-parallel-note">

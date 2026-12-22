@@ -1,6 +1,6 @@
 # Fase 3: e-mails de planejamento e de feedback
 
-Plano de 22/12/2026. A etapa 3.1 está na versão 6.8.0 (migração `0029_planning_email`); as demais ainda não.
+Plano de 22/12/2026. A etapa 3.1 está na versão 6.5.0 (migração `0029_planning_email`); as demais ainda não.
 
 ## Envios
 
