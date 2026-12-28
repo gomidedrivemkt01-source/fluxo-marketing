@@ -386,3 +386,16 @@ def test_timer_start_uses_exact_event_timestamp_at_midnight(data):
     r = report(d)
     assert r["summary"]["timerStarts"] == 0
     assert r["summary"]["recordedMinutes"] == 20
+
+
+def test_note_only_edit_keeps_the_timer_trace(data):
+    d = data
+    c = card(d)
+    e = entry(d, c, NOW - timedelta(hours=2), NOW - timedelta(hours=1), 60)
+    event(d, e, "TIMER_STARTED", e.started_at)
+    event(d, e, "TIMER_STOPPED", e.ended_at)
+    event(d, e, "TIME_ENTRY_UPDATED", NOW)
+    d.events[-1].payload["intervalChanged"] = False
+    r = report(d)
+    assert r["quality"]["adjustedEntries"] == 0
+    assert [s["kind"] for s in r["segments"]] == ["timer"]

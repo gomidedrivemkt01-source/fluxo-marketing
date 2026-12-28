@@ -8,16 +8,20 @@ from sqlalchemy.orm import Session
 from app.api.errors import ApiError
 from app.api.time_tracking import (
     ManualTimeEntryCreate,
+    TimeEntryDelete,
+    TimeEntryEdit,
     TimeEstimateUpdate,
     TimerStart,
     TimerStop,
     can_change_time_entry,
     create_manual_time_entry,
+    delete_time_entry,
     get_active_timer,
     pause_timer,
     resume_timer,
     start_timer,
     stop_timer,
+    update_time_entry,
     update_time_estimate,
 )
 from app.auth.service import Principal
@@ -306,3 +310,136 @@ def test_estimate_requires_current_demand_revision_and_updates_timeline() -> Non
             stale_db,
         )
     assert caught.value.code == "revision_conflict"
+
+
+def _paused_timer_entry(principal: Principal, demand: Demand) -> TimeEntry:
+    """Timer de 190 min: trabalhou 180, continuou dez minutos antes de concluir."""
+    entry = _entry(principal, demand)
+    stopped_at = utc_now() - timedelta(hours=1)
+    entry.source = "TIMER"
+    entry.started_at = stopped_at - timedelta(minutes=10)
+    entry.ended_at = stopped_at
+    entry.duration_minutes = 190
+    return entry
+
+
+def _edit(
+    entry: TimeEntry, principal: Principal, demand: Demand, **changes: object
+) -> tuple[MagicMock, object]:
+    db = MagicMock(spec=Session)
+    db.scalar.side_effect = [demand, entry]
+    db.get.return_value = principal.profile
+    body: dict[str, object] = {
+        "startedAt": entry.started_at,
+        "durationMinutes": entry.duration_minutes,
+        "note": entry.note,
+        "expectedRevision": entry.revision,
+    }
+    body.update(changes)
+    result = update_time_entry(demand.id, entry.id, TimeEntryEdit(**body), principal, db)
+    return db, result
+
+
+def _updates(db: MagicMock) -> list[DemandUpdate]:
+    added = [call.args[0] for call in db.add.call_args_list]
+    return [value for value in added if isinstance(value, DemandUpdate)]
+
+
+def test_note_only_edit_keeps_the_recorded_times() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+    started_at, ended_at = entry.started_at, entry.ended_at
+
+    db, _ = _edit(entry, principal, demand, note="Revisão do roteiro")
+
+    assert (entry.started_at, entry.ended_at, entry.duration_minutes) == (started_at, ended_at, 190)
+    assert entry.note == "Revisão do roteiro"
+    assert entry.revision == 2
+    assert _updates(db)[0].payload["intervalChanged"] is False
+
+
+def test_longer_than_a_day_entry_still_accepts_a_new_note() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+    entry.duration_minutes = 2000
+
+    _edit(entry, principal, demand, note="Esquecido ligado")
+
+    assert entry.duration_minutes == 2000
+    with pytest.raises(ApiError) as caught:
+        _edit(entry, principal, demand, durationMinutes=1500)
+    assert caught.value.code == "time_entry_too_long"
+
+
+def test_new_timer_duration_never_moves_the_end_past_the_stop() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+    stopped_at = entry.ended_at
+
+    db, _ = _edit(entry, principal, demand, durationMinutes=150)
+
+    assert entry.ended_at == stopped_at
+    assert entry.started_at == stopped_at - timedelta(minutes=150)
+    assert _updates(db)[0].payload["intervalChanged"] is True
+
+
+def test_shorter_timer_that_fits_keeps_its_start() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+    started_at = entry.started_at
+
+    _edit(entry, principal, demand, durationMinutes=5)
+
+    assert entry.started_at == started_at
+    assert entry.ended_at == started_at + timedelta(minutes=5)
+
+
+def test_chosen_start_defines_the_interval_and_cannot_end_in_the_future() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+    chosen = utc_now() - timedelta(days=2)
+
+    _edit(entry, principal, demand, startedAt=chosen)
+
+    assert entry.started_at == chosen
+    assert entry.ended_at == chosen + timedelta(minutes=190)
+    with pytest.raises(ApiError) as caught:
+        _edit(entry, principal, demand, startedAt=utc_now() - timedelta(minutes=10))
+    assert caught.value.code == "time_entry_in_future"
+
+
+def test_edit_is_refused_for_others_running_timers_and_stale_revision() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _paused_timer_entry(principal, demand)
+
+    with pytest.raises(ApiError) as denied:
+        _edit(entry, _principal(), demand, note="x")
+    assert denied.value.status_code == 403
+    with pytest.raises(ApiError) as stale:
+        _edit(entry, principal, demand, expectedRevision=9)
+    assert stale.value.code == "revision_conflict"
+    entry.state = "RUNNING"
+    with pytest.raises(ApiError) as running:
+        _edit(entry, principal, demand, note="x")
+    assert running.value.code == "timer_still_running"
+
+
+def test_author_removes_an_entry_and_it_is_recorded() -> None:
+    principal = _principal()
+    demand = _demand(principal)
+    entry = _entry(principal, demand)
+    db = MagicMock(spec=Session)
+    db.scalar.side_effect = [demand, entry]
+
+    delete_time_entry(demand.id, entry.id, TimeEntryDelete(expectedRevision=1), principal, db)
+
+    assert entry.deleted_at is not None
+    assert entry.revision == 2
+    assert _updates(db)[0].kind == "TIME_ENTRY_REMOVED"
+    db.commit.assert_called_once()

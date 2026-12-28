@@ -2,6 +2,7 @@ import { ValidatedForm } from "../../components/ValidatedForm";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { api, messageFrom } from "../../api";
+import { editedStart, hadPauses, localDateTimeValue } from "./entryEdit";
 
 type TimeEntry = {
   id: string;
@@ -58,11 +59,6 @@ function dateLabel(value: string): string {
   }).format(new Date(value));
 }
 
-function localDateTimeValue(date = new Date()): string {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
 function runningLabel(startedAt: string, now: number, accumulatedMinutes = 0): string {
   const seconds = accumulatedMinutes * 60 + Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
   const hours = Math.floor(seconds / 3600);
@@ -84,6 +80,7 @@ export function TimePanel({
   const [success, setSuccess] = useState("");
   const [now, setNow] = useState(Date.now());
   const [editingId, setEditingId] = useState("");
+  const [editStart, setEditStart] = useState("");
   const [editMinutes, setEditMinutes] = useState("");
   const [editNote, setEditNote] = useState("");
 
@@ -178,6 +175,7 @@ export function TimePanel({
 
   function beginEdit(entry: TimeEntry) {
     setEditingId(entry.id);
+    setEditStart(localDateTimeValue(new Date(entry.startedAt)));
     setEditMinutes(String(entry.durationMinutes ?? ""));
     setEditNote(entry.note ?? "");
   }
@@ -190,7 +188,7 @@ export function TimePanel({
       await api(`/demands/${demandId}/time/entries/${entry.id}`, {
         method: "PUT",
         body: JSON.stringify({
-          startedAt: entry.startedAt,
+          startedAt: editedStart(entry.startedAt, editStart),
           durationMinutes: Number(editMinutes),
           note: editNote.trim() || null,
           expectedRevision: entry.revision,
@@ -384,6 +382,15 @@ export function TimePanel({
                   <div className="time-entry-edit">
                     <div>
                       <label className="field">
+                        <span>{hadPauses(entry) ? "Última retomada" : "Início"}</span>
+                        <input
+                          type="datetime-local"
+                          max={localDateTimeValue()}
+                          value={editStart}
+                          onChange={(event) => setEditStart(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
                         <span>Minutos</span>
                         <input
                           type="number"
@@ -402,11 +409,14 @@ export function TimePanel({
                         />
                       </label>
                     </div>
+                    {hadPauses(entry) && (
+                      <small>Este apontamento teve pausas. Mude a data ou a hora só para substituir o período inteiro.</small>
+                    )}
                     <footer>
                       <button className="secondary compact" onClick={() => setEditingId("")}>Cancelar</button>
                       <button
                         className="primary compact"
-                        disabled={!editMinutes || busy === entry.id}
+                        disabled={!editStart || !editMinutes || busy === entry.id}
                         onClick={() => void updateEntry(entry)}
                       >
                         Salvar

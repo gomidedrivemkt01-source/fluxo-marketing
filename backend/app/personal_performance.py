@@ -201,7 +201,11 @@ def build_personal_performance(
     ]
     for entry in own_entries:
         history = entry_events[str(entry.id)]
-        edited = any(e.kind == "TIME_ENTRY_UPDATED" for e in history)
+        # Editar só a observação não muda o período: o rastro do timer continua valendo.
+        edited = any(
+            e.kind == "TIME_ENTRY_UPDATED" and (e.payload or {}).get("intervalChanged", True)
+            for e in history
+        )
         # Manual adjustments carry their explicitly supplied interval, not a claimed timer trace.
         if entry.source == "MANUAL" or edited:
             if entry.ended_at and entry.ended_at > start and entry.started_at < stop:

@@ -575,7 +575,8 @@ th { color: #7d9099; font-size: .67rem; letter-spacing: .08em; text-transform: u
 .time-entry-actions button { padding: 0; border: 0; color: #658089; background: transparent; font-size: .59rem; font-weight: 800; }
 .time-entry-actions button:last-child { color: #a25555; }
 .time-entry-edit { grid-column: 2 / -1; }
-.time-entry-edit > div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+.time-entry-edit > div { display: grid; grid-template-columns: minmax(180px, auto) 100px 1fr; gap: 10px; }
+.time-entry-edit small { display: block; margin-top: 6px; opacity: .75; }
 .time-entry-edit footer { display: flex; justify-content: flex-end; gap: 7px; margin-top: 8px; }
 .time-entry-edit .compact { min-height: 34px; }
 .feature-preview { display: flex; flex-direction: column; align-items: center; min-height: 320px; padding: 70px 30px; text-align: center; }

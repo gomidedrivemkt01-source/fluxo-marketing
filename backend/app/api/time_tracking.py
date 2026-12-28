@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -47,6 +47,9 @@ class ManualTimeEntryCreate(BaseModel):
 
 
 class TimeEntryEdit(ManualTimeEntryCreate):
+    started_at: AwareDatetime = Field(alias="startedAt")
+    # O limite de 24 h vale só para uma duração nova: timers longos ainda aceitam observação.
+    duration_minutes: int = Field(alias="durationMinutes", ge=1, le=100_000)
     expected_revision: int = Field(alias="expectedRevision", ge=1)
 
 
@@ -271,6 +274,36 @@ def _elapsed_minutes(entry: TimeEntry, ended_at: datetime) -> int:
     return (entry.duration_minutes or 0) + current_segment
 
 
+def _edited_interval(
+    entry: TimeEntry, started_at: datetime, duration_minutes: int, now: datetime
+) -> tuple[datetime, datetime] | None:
+    """Novo início e término, ou None quando a edição não mexe no período.
+
+    Num timer pausado, `started_at` é só a última retomada: recalcular o término a partir
+    dele, sem a pessoa ter pedido, inventa horários que não aconteceram.
+    """
+    start_changed = started_at != entry.started_at
+    duration_changed = duration_minutes != entry.duration_minutes
+    if not start_changed and not duration_changed:
+        return None
+    if duration_changed and duration_minutes > 1440:
+        raise ApiError(422, "time_entry_too_long", "Um apontamento pode ter no máximo 24 horas.")
+    length = timedelta(minutes=duration_minutes)
+    ended_at = started_at + length
+    if not start_changed and entry.source == "TIMER" and entry.ended_at:
+        # O timer parou em um momento real: se a nova duração não couber, o início recua.
+        stopped_at = min(entry.ended_at, now)
+        if ended_at > stopped_at:
+            return stopped_at - length, stopped_at
+    if ended_at > now:
+        raise ApiError(
+            422,
+            "time_entry_in_future",
+            "O término ficaria no futuro. Ajuste o início ou a duração.",
+        )
+    return started_at, ended_at
+
+
 def _event(
     demand: Demand,
     principal: Principal,
@@ -460,8 +493,9 @@ def update_time_entry(
         raise ApiError(409, "revision_conflict", "O apontamento foi alterado. Atualize a lista.")
     previous_minutes = entry.duration_minutes
     changed_at = utc_now()
-    entry.started_at = payload.started_at
-    entry.ended_at = payload.started_at + timedelta(minutes=payload.duration_minutes)
+    interval = _edited_interval(entry, payload.started_at, payload.duration_minutes, changed_at)
+    if interval:
+        entry.started_at, entry.ended_at = interval
     entry.duration_minutes = payload.duration_minutes
     entry.note = payload.note
     entry.revision += 1
@@ -471,9 +505,14 @@ def update_time_entry(
             demand,
             principal,
             kind="TIME_ENTRY_UPDATED",
-            summary=f"Apontamento de tempo ajustado para {_format_duration(payload.duration_minutes)}.",
+            summary=(
+                f"Apontamento de tempo ajustado para {_format_duration(payload.duration_minutes)}."
+                if interval
+                else "Observação do apontamento atualizada."
+            ),
             payload={
                 "timeEntryId": str(entry.id),
+                "intervalChanged": interval is not None,
                 "previousMinutes": previous_minutes,
                 "durationMinutes": payload.duration_minutes,
             },
