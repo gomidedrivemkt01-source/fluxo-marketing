@@ -14,7 +14,7 @@ Pontos = (Valor + Risco) / Esforço. Todos os problemas abaixo foram vistos **le
 
 **Sobre o M-002, um exemplo.** A pessoa acumula 3 h, continua o timer às 17:50 e conclui às 18:00 (total 3 h 10). Depois escreve uma observação. O sistema grava o fim como 17:50 + 3 h 10 = **21:00**, um horário que não aconteceu, e o Desempenho passa a desenhar esse intervalo como "apontamento ajustado". Relacionado: a lista mostra o horário da última retomada, não o do primeiro play; e um apontamento com mais de 24 h não aceita edição só da observação (limite de 1440 min).
 
-**Situação em 28/12/2026:** M-002 corrigido na prévia `fluxo-local`, ainda não publicado nem commitado. Do M-007, entraram os testes de editar e remover no servidor; faltam os testes do balão. Apontamentos já distorcidos antes da correção não foram alterados. A lista continua mostrando o horário da última retomada.
+**Situação em 28/12/2026:** M-002 corrigido na prévia `fluxo-local`, ainda não publicado no servidor. Do M-007, entraram os testes de editar e remover no servidor; faltam os testes do balão. Apontamentos já distorcidos antes da correção não foram alterados. A lista continua mostrando o horário da última retomada.
 
 ## Depois
 
