@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { InterfaceIcon } from "./InterfaceIcon";
 import { version } from "../../package.json";
 
-export type NavigationGroup = { label: string; links: { id: string; label: string; icon: string; badge?: number }[] };
+export type NavigationGroup = { label: string; hover?: boolean; links: { id: string; label: string; icon: string; badge?: number }[] };
 type Alert = { id: string; title: string; reason: string; deadline: string };
 
 export function WorkspaceHeader({ brand, groups, page, name, role, avatarUrl, alerts, onGo, onLogout, onPreload, onLoadAlerts, onOpenAlert, onCreateDemand, onOpenAssistant }: {
@@ -27,6 +27,7 @@ export function WorkspaceHeader({ brand, groups, page, name, role, avatarUrl, al
   const [alertError, setAlertError] = useState("");
   const root = useRef<HTMLElement>(null);
   const prefix = useId();
+  const leaving = useRef<number>(undefined);
   useEffect(() => { setOpen(null); }, [page]);
   useEffect(() => {
     if (!open) return;
@@ -50,6 +51,12 @@ export function WorkspaceHeader({ brand, groups, page, name, role, avatarUrl, al
     links[next]?.focus();
   }
   function go(id: string) { setOpen(null); onGo(id); }
+  // Groups marked with "hover" also open under the mouse; touch and keyboard keep using click.
+  function pointer(label: string, entering: boolean) {
+    window.clearTimeout(leaving.current);
+    if (entering) setOpen(label);
+    else leaving.current = window.setTimeout(() => setOpen((current) => current === label ? null : current), 250);
+  }
   async function toggleAlerts() {
     if (open === "alerts") { setOpen(null); return; }
     setOpen("alerts"); setVisibleAlerts(30); setLoadingAlerts(true); setAlertError("");
@@ -64,8 +71,8 @@ export function WorkspaceHeader({ brand, groups, page, name, role, avatarUrl, al
       const active = group.links.some((link) => link.id === page);
       const expanded = open === group.label;
       const id = `${prefix}-group-${index}`;
-      return <div className="header-disclosure" key={group.label}>
-        <button className={`header-trigger nav-group-trigger${active ? " active" : ""}`} type="button" aria-expanded={expanded} aria-current={active ? "true" : undefined} aria-controls={id} onClick={() => setOpen(expanded ? null : group.label)} onKeyDown={(event) => { if (event.key === "ArrowDown" && !expanded) { event.preventDefault(); setOpen(group.label); window.requestAnimationFrame(() => document.getElementById(id)?.querySelector<HTMLElement>("a")?.focus()); } }}>{group.label}<InterfaceIcon name="chevron" /></button>
+      return <div className="header-disclosure" key={group.label} onPointerEnter={group.hover ? (event) => { if (event.pointerType === "mouse") pointer(group.label, true); } : undefined} onPointerLeave={group.hover ? (event) => { if (event.pointerType === "mouse") pointer(group.label, false); } : undefined}>
+        <button className={`header-trigger nav-group-trigger${active ? " active" : ""}`} type="button" aria-expanded={expanded} aria-current={active ? "true" : undefined} aria-controls={id} onClick={(event) => setOpen(expanded && !(group.hover && event.detail > 0 && window.matchMedia("(hover: hover)").matches) ? null : group.label)} onKeyDown={(event) => { if (event.key === "ArrowDown" && !expanded) { event.preventDefault(); setOpen(group.label); window.requestAnimationFrame(() => document.getElementById(id)?.querySelector<HTMLElement>("a")?.focus()); } }}>{group.label}<InterfaceIcon name="chevron" /></button>
         {expanded && <div id={id} className="header-popover navigation-popover"><span className="header-popover-label">{group.label}</span>{group.links.map((link) => <a key={link.id} href={`/${link.id}`} aria-current={page === link.id ? "page" : undefined} onPointerEnter={() => onPreload(link.id)} onFocus={() => onPreload(link.id)} onClick={(event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); go(link.id); }}><span className="header-link-icon" style={{ "--icon-source": `url("${link.icon}")` } as CSSProperties} aria-hidden="true" /><span>{link.label}</span>{Boolean(link.badge) && <b>{link.badge}</b>}{page === link.id && <InterfaceIcon name="check" />}</a>)}</div>}
       </div>;
     })}</nav>

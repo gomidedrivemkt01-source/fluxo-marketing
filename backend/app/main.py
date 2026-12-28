@@ -25,6 +25,7 @@ from app.api.catalogs import router as catalogs_router
 from app.api.collaboration import router as collaboration_router
 from app.api.daily_imports import router as daily_imports_router
 from app.api.demands import router as demands_router
+from app.api.departments import router as departments_router
 from app.api.email_settings import router as email_settings_router
 from app.api.errors import ApiError, api_error_handler
 from app.api.files import router as files_router
@@ -218,6 +219,7 @@ app.include_router(governance_router, prefix="/api/v1")
 app.include_router(workspace_router, prefix="/api/v1")
 app.include_router(email_settings_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
+app.include_router(departments_router, prefix="/api/v1")
 app.include_router(mcp_oauth_router)
 app.include_router(timer_policy_router, prefix="/api/v1")
 app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))

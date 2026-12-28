@@ -1275,3 +1275,88 @@ class EmailDelivery(Base):
     error: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class Department(Base):
+    __tablename__ = "departments"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "slug", name="uq_department_org_slug"),
+        {"schema": "app"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.organizations.id", ondelete="CASCADE")
+    )
+    slug: Mapped[str] = mapped_column(String(60))
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str | None] = mapped_column(String(300))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    tabs: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class DepartmentMember(Base):
+    __tablename__ = "department_members"
+    __table_args__ = {"schema": "app"}
+
+    department_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.departments.id", ondelete="CASCADE"), primary_key=True
+    )
+    membership_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.memberships.id", ondelete="CASCADE"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(10))
+
+
+class ContentPost(Base):
+    __tablename__ = "content_posts"
+    __table_args__ = {"schema": "app"}
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.organizations.id", ondelete="CASCADE")
+    )
+    department_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.departments.id", ondelete="CASCADE")
+    )
+    company_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app.companies.id", ondelete="SET NULL")
+    )
+    demand_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app.demands.id", ondelete="SET NULL")
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    channels: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    format: Mapped[str] = mapped_column(String(20))
+    caption: Mapped[str] = mapped_column(Text, default="")
+    channel_captions: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    first_comment: Mapped[str] = mapped_column(Text, default="")
+    labels: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    media_file_ids: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app.user_profiles.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ContentPostEvent(Base):
+    __tablename__ = "content_post_events"
+    __table_args__ = {"schema": "app"}
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.content_posts.id", ondelete="CASCADE"), index=True
+    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app.user_profiles.id", ondelete="SET NULL")
+    )
+    action: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

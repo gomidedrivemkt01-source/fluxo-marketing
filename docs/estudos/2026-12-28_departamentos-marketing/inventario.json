@@ -1,0 +1,3516 @@
+{
+ "projeto": "fluxo-local",
+ "commit": "37e1cde 2026-12-28 Update the status of M-002 in the timers backlog",
+ "alteracoes_sem_commit": 0,
+ "metricas": {
+  "linguagens": {
+   "Python": {
+    "arquivos": 131,
+    "linhas": 34823
+   },
+   "TypeScript": {
+    "arquivos": 33,
+    "linhas": 1588
+   },
+   "TypeScript (React)": {
+    "arquivos": 38,
+    "linhas": 8813
+   },
+   "CSS": {
+    "arquivos": 12,
+    "linhas": 3773
+   }
+  },
+  "maiores_arquivos": [
+   {
+    "arquivo": "backend/app/api/demands.py",
+    "linhas": 2450
+   },
+   {
+    "arquivo": "frontend/src/styles.css",
+    "linhas": 2041
+   },
+   {
+    "arquivo": "backend/app/api/governance.py",
+    "linhas": 2030
+   },
+   {
+    "arquivo": "frontend/src/WorkspaceApp.tsx",
+    "linhas": 1517
+   },
+   {
+    "arquivo": "backend/app/api/catalogs.py",
+    "linhas": 1402
+   },
+   {
+    "arquivo": "backend/app/models.py",
+    "linhas": 1278
+   },
+   {
+    "arquivo": "backend/app/operational_management.py",
+    "linhas": 1022
+   },
+   {
+    "arquivo": "backend/app/api/work_content.py",
+    "linhas": 936
+   },
+   {
+    "arquivo": "backend/app/workflow_blueprints.py",
+    "linhas": 872
+   },
+   {
+    "arquivo": "backend/app/api/time_tracking.py",
+    "linhas": 854
+   },
+   {
+    "arquivo": "frontend/src/pages/WorkflowPage.tsx",
+    "linhas": 788
+   },
+   {
+    "arquivo": "frontend/src/pages/CalendarPage.tsx",
+    "linhas": 787
+   }
+  ],
+  "casos_de_teste": 297,
+  "rotas": 160,
+  "tabelas": 50,
+  "telas_e_componentes": 36,
+  "rotas_sem_uso_na_interface": 17,
+  "rotas_sem_citacao_em_teste": 78
+ },
+ "rotas": [
+  {
+   "metodo": "GET",
+   "caminho": "/.well-known/oauth-authorization-server",
+   "funcao": "authorization_server",
+   "onde": "backend/app/mcp_oauth.py:85",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/.well-known/oauth-protected-resource",
+   "funcao": "protected_resource",
+   "onde": "backend/app/mcp_oauth.py:74",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/.well-known/oauth-protected-resource/mcp",
+   "funcao": "protected_resource",
+   "onde": "backend/app/mcp_oauth.py:74",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/assistant/conversations",
+   "funcao": "conversations",
+   "onde": "backend/app/api/assistant.py:64",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/assistant/conversations/{conversation_id}",
+   "funcao": "delete_conversation",
+   "onde": "backend/app/api/assistant.py:98",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/assistant/conversations/{conversation_id}",
+   "funcao": "conversation",
+   "onde": "backend/app/api/assistant.py:78",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/assistant/messages",
+   "funcao": "send",
+   "onde": "backend/app/api/assistant.py:110",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/assistant/status",
+   "funcao": "status",
+   "onde": "backend/app/api/assistant.py:56",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/auth/change-password",
+   "funcao": "change_password",
+   "onde": "backend/app/auth/router.py:105",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/auth/login",
+   "funcao": "login",
+   "onde": "backend/app/auth/router.py:88",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/auth/logout",
+   "funcao": "logout",
+   "onde": "backend/app/auth/router.py:139",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/auth/logout-all",
+   "funcao": "logout_all",
+   "onde": "backend/app/auth/router.py:151",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/auth/register",
+   "funcao": "register",
+   "onde": "backend/app/auth/router.py:64",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/auth/session",
+   "funcao": "current_session",
+   "onde": "backend/app/auth/router.py:131",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/bulk-demands/apply",
+   "funcao": "apply",
+   "onde": "backend/app/api/bulk_demands.py:401",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/bulk-demands/history",
+   "funcao": "history",
+   "onde": "backend/app/api/bulk_demands.py:552",
+   "permissoes": [
+    "demands:read",
+    "+papel no código"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/bulk-demands/model",
+   "funcao": "model_file",
+   "onde": "backend/app/api/bulk_demands.py:305",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/bulk-demands/preview",
+   "funcao": "preview",
+   "onde": "backend/app/api/bulk_demands.py:388",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/bulk-demands/schema",
+   "funcao": "schema_file",
+   "onde": "backend/app/api/bulk_demands.py:379",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/calendar/cards",
+   "funcao": "calendar_cards",
+   "onde": "backend/app/api/calendar.py:53",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/assistant/tools.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/briefing-fields/{field_id}",
+   "funcao": "update_briefing_field",
+   "onde": "backend/app/api/work_content.py:301",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/categories",
+   "funcao": "list_categories",
+   "onde": "backend/app/api/catalogs.py:506",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/categories",
+   "funcao": "create_category",
+   "onde": "backend/app/api/catalogs.py:528",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/categories/{category_id}",
+   "funcao": "update_category",
+   "onde": "backend/app/api/catalogs.py:564",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/categories/{category_id}/briefing-fields",
+   "funcao": "list_briefing_fields",
+   "onde": "backend/app/api/work_content.py:231",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/categories/{category_id}/briefing-fields",
+   "funcao": "create_briefing_field",
+   "onde": "backend/app/api/work_content.py:256",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/checklist-items/{item_id}",
+   "funcao": "update_checklist_template_item",
+   "onde": "backend/app/api/work_content.py:409",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/companies",
+   "funcao": "list_companies",
+   "onde": "backend/app/api/catalogs.py:352",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/companies",
+   "funcao": "create_company",
+   "onde": "backend/app/api/catalogs.py:372",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/catalogs/companies/{company_id}",
+   "funcao": "archive_company",
+   "onde": "backend/app/api/catalogs.py:449",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "Retira a empresa dos cadastros ativos sem apagar referências históricas.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/companies/{company_id}",
+   "funcao": "update_company",
+   "onde": "backend/app/api/catalogs.py:403",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/job-role-assignments",
+   "funcao": "list_job_role_assignments",
+   "onde": "backend/app/api/catalogs.py:1267",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/job-roles",
+   "funcao": "list_job_roles",
+   "onde": "backend/app/api/catalogs.py:1137",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/job-roles",
+   "funcao": "create_job_role",
+   "onde": "backend/app/api/catalogs.py:1159",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/job-roles/{role_id}",
+   "funcao": "update_job_role",
+   "onde": "backend/app/api/catalogs.py:1186",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/job-roles/{role_id}/assignments",
+   "funcao": "update_job_role_assignments",
+   "onde": "backend/app/api/catalogs.py:1279",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/workflow-blueprint",
+   "funcao": "get_workflow_blueprint",
+   "onde": "backend/app/api/catalogs.py:648",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/workflow-blueprint/prepare",
+   "funcao": "prepare_workflow_blueprint",
+   "onde": "backend/app/api/catalogs.py:662",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/workflow-blueprint/publish",
+   "funcao": "publish_workflow_blueprint",
+   "onde": "backend/app/api/catalogs.py:679",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/workflow-stages",
+   "funcao": "list_workflow_stages",
+   "onde": "backend/app/api/catalogs.py:846",
+   "permissoes": [
+    "catalog:read",
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/workflow-stages",
+   "funcao": "create_workflow_stage",
+   "onde": "backend/app/api/catalogs.py:892",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/catalogs/workflow-stages/order",
+   "funcao": "reorder_workflow_stages",
+   "onde": "backend/app/api/catalogs.py:1083",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/workflow-stages/{stage_id}",
+   "funcao": "update_workflow_stage",
+   "onde": "backend/app/api/catalogs.py:964",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/workflow-stages/{stage_id}/checklist-items",
+   "funcao": "list_checklist_template",
+   "onde": "backend/app/api/work_content.py:350",
+   "permissoes": [
+    "catalog:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/workflow-stages/{stage_id}/checklist-items",
+   "funcao": "create_checklist_template_item",
+   "onde": "backend/app/api/work_content.py:375",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/catalogs/workflows",
+   "funcao": "list_workflows",
+   "onde": "backend/app/api/catalogs.py:618",
+   "permissoes": [
+    "catalog:read",
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/catalogs/workflows",
+   "funcao": "create_workflow",
+   "onde": "backend/app/api/catalogs.py:698",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/catalogs/workflows/{workflow_id}",
+   "funcao": "delete_workflow",
+   "onde": "backend/app/api/catalogs.py:835",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/catalogs/workflows/{workflow_id}",
+   "funcao": "update_workflow",
+   "onde": "backend/app/api/catalogs.py:753",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands",
+   "funcao": "list_demands",
+   "onde": "backend/app/api/demands.py:1119",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands",
+   "funcao": "create_demand",
+   "onde": "backend/app/api/demands.py:1211",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}",
+   "funcao": "delete_demand",
+   "onde": "backend/app/api/demands.py:1398",
+   "permissoes": [
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}",
+   "funcao": "get_demand",
+   "onde": "backend/app/api/demands.py:1415",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}",
+   "funcao": "update_demand",
+   "onde": "backend/app/api/demands.py:1438",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/activity",
+   "funcao": "list_activity",
+   "onde": "backend/app/api/collaboration.py:202",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/archive",
+   "funcao": "archive_demand",
+   "onde": "backend/app/api/demands.py:1387",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/demands/{demand_id}/assignee",
+   "funcao": "update_demand_assignee",
+   "onde": "backend/app/api/demands.py:1661",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "Redistribui a etapa atual sem recalcular os prazos da demanda.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/briefing",
+   "funcao": "get_demand_briefing",
+   "onde": "backend/app/api/work_content.py:447",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/briefing",
+   "funcao": "update_demand_briefing",
+   "onde": "backend/app/api/work_content.py:499",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/checklist",
+   "funcao": "get_demand_checklist",
+   "onde": "backend/app/api/work_content.py:619",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/checklist-items",
+   "funcao": "create_demand_todo_item",
+   "onde": "backend/app/api/work_content.py:780",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}/checklist-items/{item_id}",
+   "funcao": "delete_demand_todo_item",
+   "onde": "backend/app/api/work_content.py:889",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/demands/{demand_id}/checklist-items/{item_id}",
+   "funcao": "toggle_demand_todo_item",
+   "onde": "backend/app/api/work_content.py:829",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/demands/{demand_id}/checklist/{template_item_id}",
+   "funcao": "toggle_demand_checklist_item",
+   "onde": "backend/app/api/work_content.py:703",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/comments",
+   "funcao": "create_comment",
+   "onde": "backend/app/api/collaboration.py:264",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/comments/with-images",
+   "funcao": "create_image_comment",
+   "onde": "backend/app/api/collaboration.py:297",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}/comments/{comment_id}",
+   "funcao": "delete_comment",
+   "onde": "backend/app/api/collaboration.py:481",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/comments/{comment_id}",
+   "funcao": "update_comment",
+   "onde": "backend/app/api/collaboration.py:358",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/comments/{comment_id}/with-images",
+   "funcao": "edit_image_comment",
+   "onde": "backend/app/api/collaboration.py:434",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": "talvez",
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/files",
+   "funcao": "list_files",
+   "onde": "backend/app/api/files.py:246",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/files",
+   "funcao": "upload_file",
+   "onde": "backend/app/api/files.py:268",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}/files/{file_id}",
+   "funcao": "delete_file",
+   "onde": "backend/app/api/files.py:503",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/files/{file_id}/cover",
+   "funcao": "set_file_cover",
+   "onde": "backend/app/api/files.py:402",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/files/{file_id}/download",
+   "funcao": "sign_file_download",
+   "onde": "backend/app/api/files.py:369",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/files/{file_id}/preview",
+   "funcao": "preview_image",
+   "onde": "backend/app/api/files.py:459",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/demands/{demand_id}/stage",
+   "funcao": "move_demand_stage",
+   "onde": "backend/app/api/demands.py:1769",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/time",
+   "funcao": "get_time_summary",
+   "onde": "backend/app/api/time_tracking.py:357",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/time/entries",
+   "funcao": "create_manual_time_entry",
+   "onde": "backend/app/api/time_tracking.py:427",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}/time/entries/{entry_id}",
+   "funcao": "delete_time_entry",
+   "onde": "backend/app/api/time_tracking.py:542",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/time/entries/{entry_id}",
+   "funcao": "update_time_entry",
+   "onde": "backend/app/api/time_tracking.py:478",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/time/estimate",
+   "funcao": "update_time_estimate",
+   "onde": "backend/app/api/time_tracking.py:372",
+   "permissoes": [
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/time/timer/pause",
+   "funcao": "pause_timer",
+   "onde": "backend/app/api/time_tracking.py:749",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/time/timer/resume",
+   "funcao": "resume_timer",
+   "onde": "backend/app/api/time_tracking.py:807",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/time/timer/start",
+   "funcao": "start_timer",
+   "onde": "backend/app/api/time_tracking.py:587",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/time/timer/stop",
+   "funcao": "stop_timer",
+   "onde": "backend/app/api/time_tracking.py:682",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/timeline",
+   "funcao": "get_demand_timeline",
+   "onde": "backend/app/api/demands.py:2211",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PATCH",
+   "caminho": "/api/v1/demands/{demand_id}/timeline/{stage_id}",
+   "funcao": "update_stage_schedule",
+   "onde": "backend/app/api/demands.py:2126",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/updates",
+   "funcao": "list_demand_updates",
+   "onde": "backend/app/api/demands.py:2420",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/demands/{demand_id}/watchers",
+   "funcao": "list_watchers",
+   "onde": "backend/app/api/collaboration.py:517",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/demands/{demand_id}/watchers/me",
+   "funcao": "unfollow_demand",
+   "onde": "backend/app/api/collaboration.py:595",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/demands/{demand_id}/watchers/me",
+   "funcao": "follow_demand",
+   "onde": "backend/app/api/collaboration.py:547",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/demands/{demand_id}/workflow-actions",
+   "funcao": "apply_workflow_action",
+   "onde": "backend/app/api/demands.py:1969",
+   "permissoes": [
+    "demands:work",
+    "demands:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/email-settings",
+   "funcao": "read_settings",
+   "onde": "backend/app/api/email_settings.py:71",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/email-settings",
+   "funcao": "save_settings",
+   "onde": "backend/app/api/email_settings.py:78",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/email-settings/preview",
+   "funcao": "preview",
+   "onde": "backend/app/api/email_settings.py:120",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/email-settings/test",
+   "funcao": "send_test",
+   "onde": "backend/app/api/email_settings.py:128",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "Only ever sends the caller's own plan to the caller's registered address.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/files/signed/{token}",
+   "funcao": "serve_signed_file",
+   "onde": "backend/app/api/files.py:543",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/demands/{demand_id}/restore",
+   "funcao": "restore_demand",
+   "onde": "backend/app/api/governance.py:1898",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/overview",
+   "funcao": "governance_overview",
+   "onde": "backend/app/api/governance.py:1810",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/retention",
+   "funcao": "get_retention",
+   "onde": "backend/app/api/governance.py:1987",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/governance/retention",
+   "funcao": "update_retention",
+   "onde": "backend/app/api/governance.py:1997",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/retention/run",
+   "funcao": "run_retention",
+   "onde": "backend/app/api/governance.py:2022",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/revisions/{revision_id}/restore",
+   "funcao": "restore_revision",
+   "onde": "backend/app/api/governance.py:1935",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/trello/apply",
+   "funcao": "apply_trello",
+   "onde": "backend/app/api/governance.py:1261",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/trello/batches",
+   "funcao": "list_batches",
+   "onde": "backend/app/api/governance.py:1621",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/trello/batches/{batch_id}/revert",
+   "funcao": "revert_batch",
+   "onde": "backend/app/api/governance.py:1651",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/trello/enrichment",
+   "funcao": "preview_trello_enrichment",
+   "onde": "backend/app/api/governance.py:1146",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/trello/enrichment",
+   "funcao": "apply_trello_enrichment",
+   "onde": "backend/app/api/governance.py:1154",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/trello/export",
+   "funcao": "export_trello",
+   "onde": "backend/app/api/governance.py:1727",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/governance/trello/reset",
+   "funcao": "reset_trello_imports",
+   "onde": "backend/app/api/governance.py:184",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "Permanently clear Trello-imported operational data without touching configuration.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/governance/trello/reset",
+   "funcao": "preview_trello_reset",
+   "onde": "backend/app/api/governance.py:176",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/governance/trello/validate",
+   "funcao": "validate_trello",
+   "onde": "backend/app/api/governance.py:1248",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/imports/dailys",
+   "funcao": "list_imports",
+   "onde": "backend/app/api/daily_imports.py:311",
+   "permissoes": [
+    "imports:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/imports/dailys",
+   "funcao": "create_import",
+   "onde": "backend/app/api/daily_imports.py:239",
+   "permissoes": [
+    "imports:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/imports/dailys/{import_id}",
+   "funcao": "get_import",
+   "onde": "backend/app/api/daily_imports.py:326",
+   "permissoes": [
+    "imports:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/imports/dailys/{import_id}/apply",
+   "funcao": "apply_import",
+   "onde": "backend/app/api/daily_imports.py:445",
+   "permissoes": [
+    "imports:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/imports/dailys/{import_id}/items/{item_id}",
+   "funcao": "map_item",
+   "onde": "backend/app/api/daily_imports.py:348",
+   "permissoes": [
+    "imports:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/integrations/chatgpt",
+   "funcao": "disconnect",
+   "onde": "backend/app/mcp_oauth.py:384",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/integrations/chatgpt",
+   "funcao": "connection",
+   "onde": "backend/app/mcp_oauth.py:359",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/integrations/chatgpt/decision",
+   "funcao": "decide",
+   "onde": "backend/app/mcp_oauth.py:182",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/management/job-roles/{role_id}",
+   "funcao": "delete_job_role",
+   "onde": "backend/app/api/management.py:71",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/management/job-roles/{role_id}/removal-preview",
+   "funcao": "preview_job_role_removal",
+   "onde": "backend/app/api/management.py:63",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": "talvez",
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/management/people/{membership_id}",
+   "funcao": "remove_member",
+   "onde": "backend/app/api/management.py:157",
+   "permissoes": [
+    "users:manage",
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/management/responsibilities",
+   "funcao": "save_responsibilities",
+   "onde": "backend/app/api/management.py:92",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/management/responsibilities/preview",
+   "funcao": "preview_responsibilities",
+   "onde": "backend/app/api/management.py:82",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/management/stage-functions",
+   "funcao": "stage_function_groups",
+   "onde": "backend/app/api/management.py:33",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/management/stage-functions/{key}",
+   "funcao": "save_stage_function",
+   "onde": "backend/app/api/management.py:52",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/management/stage-functions/{key}/preview",
+   "funcao": "preview_stage_function",
+   "onde": "backend/app/api/management.py:41",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": "talvez",
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/management/stages/{stage_id}",
+   "funcao": "remove_stage",
+   "onde": "backend/app/api/management.py:130",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/management/stages/{stage_id}/removal-preview",
+   "funcao": "preview_stage_removal",
+   "onde": "backend/app/api/management.py:112",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/management/workflows/{workflow_id}/removal-preview",
+   "funcao": "preview_workflow_removal",
+   "onde": "backend/app/api/management.py:102",
+   "permissoes": [
+    "catalog:write"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/notifications/inbox",
+   "funcao": "inbox",
+   "onde": "backend/app/api/notifications.py:138",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/notifications/policy",
+   "funcao": "get_policy",
+   "onde": "backend/app/api/notifications.py:75",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/notifications/policy",
+   "funcao": "save_policy",
+   "onde": "backend/app/api/notifications.py:83",
+   "permissoes": [
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/performance/me",
+   "funcao": "personal_performance",
+   "onde": "backend/app/api/performance.py:25",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/assistant/tools.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/reports/analytics",
+   "funcao": "analytics_report",
+   "onde": "backend/app/api/analytics.py:42",
+   "permissoes": [
+    "demands:read",
+    "+papel no código"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/reports/operational",
+   "funcao": "operational_report",
+   "onde": "backend/app/api/reports.py:554",
+   "permissoes": [
+    "demands:read",
+    "+papel no código"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [
+    "backend/app/assistant/tools.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/time/active",
+   "funcao": "get_active_timer",
+   "onde": "backend/app/api/time_tracking.py:152",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/time/active-timers",
+   "funcao": "get_active_timers",
+   "onde": "backend/app/api/time_tracking.py:122",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/time/timer-policy",
+   "funcao": "get_timer_policy",
+   "onde": "backend/app/api/timer_policy.py:36",
+   "permissoes": [
+    "demands:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/time/timer-policy",
+   "funcao": "save_timer_policy",
+   "onde": "backend/app/api/timer_policy.py:48",
+   "permissoes": [
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users",
+   "funcao": "list_users",
+   "onde": "backend/app/api/users.py:544",
+   "permissoes": [
+    "users:read"
+   ],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users/me",
+   "funcao": "get_my_profile",
+   "onde": "backend/app/api/users.py:253",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/users/me",
+   "funcao": "update_my_profile",
+   "onde": "backend/app/api/users.py:263",
+   "permissoes": [
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "DELETE",
+   "caminho": "/api/v1/users/me/avatar",
+   "funcao": "delete_my_avatar",
+   "onde": "backend/app/api/users.py:520",
+   "permissoes": [],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users/me/avatar",
+   "funcao": "get_my_avatar",
+   "onde": "backend/app/api/users.py:437",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/users/me/avatar",
+   "funcao": "upload_my_avatar",
+   "onde": "backend/app/api/users.py:479",
+   "permissoes": [
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/users/me/preferences",
+   "funcao": "update_my_preferences",
+   "onde": "backend/app/api/users.py:300",
+   "permissoes": [
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users/options",
+   "funcao": "list_user_options",
+   "onde": "backend/app/api/users.py:408",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [
+    "backend/app/api/workspace.py"
+   ],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "PUT",
+   "caminho": "/api/v1/users/{membership_id}",
+   "funcao": "update_user_access",
+   "onde": "backend/app/api/users.py:651",
+   "permissoes": [
+    "users:manage",
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/users/{membership_id}/approve",
+   "funcao": "approve_user",
+   "onde": "backend/app/api/users.py:580",
+   "permissoes": [
+    "users:manage",
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/api/v1/users/{membership_id}/reset-password",
+   "funcao": "reset_user_password",
+   "onde": "backend/app/api/users.py:740",
+   "permissoes": [
+    "users:manage",
+    "+papel no código"
+   ],
+   "csrf": true,
+   "doc": "Gera uma senha temporária, já que a plataforma não envia e-mails de recuperação.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users/{profile_id}/avatar",
+   "funcao": "get_profile_avatar",
+   "onde": "backend/app/api/users.py:449",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/users/{profile_id}/board-view",
+   "funcao": "get_user_board_view",
+   "onde": "backend/app/api/users.py:373",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/workspace/bootstrap",
+   "funcao": "workspace_bootstrap",
+   "onde": "backend/app/api/workspace.py:181",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "Entrega em uma chamada os dados comuns a todas as telas autenticadas.",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/api/v1/workspace/pages/{page}",
+   "funcao": "workspace_page",
+   "onde": "backend/app/api/workspace.py:106",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "Carrega somente os conjuntos necessários para a página solicitada.",
+   "usada_na_interface": true,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/health",
+   "funcao": "health",
+   "onde": "backend/app/main.py:227",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/oauth/authorize",
+   "funcao": "authorize",
+   "onde": "backend/app/mcp_oauth.py:158",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "POST",
+   "caminho": "/oauth/token",
+   "funcao": "token_endpoint",
+   "onde": "backend/app/mcp_oauth.py:281",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": true
+  },
+  {
+   "metodo": "GET",
+   "caminho": "/{full_path:path}",
+   "funcao": "frontend",
+   "onde": "backend/app/main.py:238",
+   "permissoes": [],
+   "csrf": false,
+   "doc": "",
+   "usada_na_interface": false,
+   "chamada_por_dentro": [],
+   "citada_em_teste": false
+  }
+ ],
+ "modelos": [
+  {
+   "classe": "Organization",
+   "tabela": "organizations",
+   "colunas": [
+    "id",
+    "name",
+    "slug",
+    "active",
+    "timer_limit",
+    "timer_policy_revision",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:37"
+  },
+  {
+   "classe": "NotificationPolicy",
+   "tabela": "notification_policies",
+   "colunas": [
+    "organization_id",
+    "enabled",
+    "warning_days",
+    "due_soon",
+    "overdue",
+    "approvals",
+    "include_participating",
+    "revision",
+    "updated_by",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:50"
+  },
+  {
+   "classe": "PermissionRole",
+   "tabela": "permission_roles",
+   "colunas": [
+    "id",
+    "organization_id",
+    "code",
+    "name",
+    "permissions",
+    "system_role"
+   ],
+   "onde": "backend/app/models.py:74"
+  },
+  {
+   "classe": "AuthAccount",
+   "tabela": "auth_users",
+   "colunas": [
+    "id",
+    "email",
+    "password_hash",
+    "user_metadata",
+    "must_change_password",
+    "failed_attempts",
+    "locked_until",
+    "password_changed_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:91"
+  },
+  {
+   "classe": "UserProfile",
+   "tabela": "user_profiles",
+   "colunas": [
+    "id",
+    "auth_user_id",
+    "email",
+    "full_name",
+    "avatar_path",
+    "avatar_data",
+    "avatar_content_type",
+    "timezone",
+    "workspace_preferences",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:109"
+  },
+  {
+   "classe": "Membership",
+   "tabela": "memberships",
+   "colunas": [
+    "id",
+    "organization_id",
+    "user_profile_id",
+    "permission_role_id",
+    "status",
+    "approved_by",
+    "approved_at",
+    "suspended_at",
+    "removed_at",
+    "revision",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:127"
+  },
+  {
+   "classe": "McpGrant",
+   "tabela": "mcp_grants",
+   "colunas": [
+    "id",
+    "membership_id",
+    "resource",
+    "scope",
+    "code_hash",
+    "challenge",
+    "access_hash",
+    "refresh_hash",
+    "access_expires_at",
+    "expires_at",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:156"
+  },
+  {
+   "classe": "JobRole",
+   "tabela": "job_roles",
+   "colunas": [
+    "id",
+    "organization_id",
+    "code",
+    "name",
+    "description",
+    "active",
+    "revision"
+   ],
+   "onde": "backend/app/models.py:175"
+  },
+  {
+   "classe": "MemberJobRole",
+   "tabela": "member_job_roles",
+   "colunas": [
+    "membership_id",
+    "job_role_id"
+   ],
+   "onde": "backend/app/models.py:194"
+  },
+  {
+   "classe": "MemberRoleAssignment",
+   "tabela": "member_role_assignments",
+   "colunas": [
+    "id",
+    "organization_id",
+    "membership_id",
+    "job_role_id",
+    "priority",
+    "is_fallback",
+    "valid_from",
+    "valid_until",
+    "active",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:206"
+  },
+  {
+   "classe": "Company",
+   "tabela": "companies",
+   "colunas": [
+    "id",
+    "organization_id",
+    "name",
+    "short_name",
+    "code",
+    "color",
+    "description",
+    "active",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:235"
+  },
+  {
+   "classe": "DemandCategory",
+   "tabela": "demand_categories",
+   "colunas": [
+    "id",
+    "organization_id",
+    "name",
+    "code",
+    "color",
+    "default_workflow_id",
+    "active",
+    "revision"
+   ],
+   "onde": "backend/app/models.py:258"
+  },
+  {
+   "classe": "DemandCounter",
+   "tabela": "demand_counters",
+   "colunas": [
+    "year",
+    "last_value"
+   ],
+   "onde": "backend/app/models.py:280"
+  },
+  {
+   "classe": "Workflow",
+   "tabela": "workflows",
+   "colunas": [
+    "id",
+    "organization_id",
+    "name",
+    "code",
+    "description",
+    "is_default",
+    "lifecycle_state",
+    "time_basis",
+    "published_at",
+    "active",
+    "removed_at",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:288"
+  },
+  {
+   "classe": "WorkflowVersion",
+   "tabela": "workflow_versions",
+   "colunas": [
+    "id",
+    "organization_id",
+    "workflow_id",
+    "version",
+    "definition",
+    "created_by",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:316"
+  },
+  {
+   "classe": "WorkflowStage",
+   "tabela": "workflow_stages",
+   "colunas": [
+    "id",
+    "organization_id",
+    "workflow_id",
+    "name",
+    "code",
+    "color",
+    "position",
+    "default_assignee_id",
+    "owner_role_id",
+    "fallback_user_id",
+    "expected_duration_hours",
+    "sla_hours",
+    "acceptance_rule",
+    "condition_rule",
+    "active",
+    "removed_at",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:338"
+  },
+  {
+   "classe": "BriefingTemplate",
+   "tabela": "briefing_templates",
+   "colunas": [
+    "id",
+    "organization_id",
+    "category_id",
+    "code",
+    "name",
+    "active",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:376"
+  },
+  {
+   "classe": "BriefingTemplateVersion",
+   "tabela": "briefing_template_versions",
+   "colunas": [
+    "id",
+    "organization_id",
+    "template_id",
+    "version",
+    "state",
+    "definition",
+    "created_by",
+    "published_at",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:399"
+  },
+  {
+   "classe": "CategoryTemplateBinding",
+   "tabela": "category_template_bindings",
+   "colunas": [
+    "id",
+    "organization_id",
+    "category_id",
+    "workflow_version_id",
+    "briefing_template_version_id",
+    "effective_from",
+    "effective_until",
+    "activated_by",
+    "revision",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:423"
+  },
+  {
+   "classe": "BriefingField",
+   "tabela": "briefing_fields",
+   "colunas": [
+    "id",
+    "organization_id",
+    "category_id",
+    "label",
+    "key",
+    "help_text",
+    "field_type",
+    "options",
+    "required",
+    "position",
+    "active",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:451"
+  },
+  {
+   "classe": "ChecklistTemplateItem",
+   "tabela": "checklist_template_items",
+   "colunas": [
+    "id",
+    "organization_id",
+    "workflow_stage_id",
+    "title",
+    "description",
+    "position",
+    "required",
+    "active",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:478"
+  },
+  {
+   "classe": "Demand",
+   "tabela": "demands",
+   "colunas": [
+    "id",
+    "organization_id",
+    "public_id",
+    "title",
+    "description",
+    "primary_company_id",
+    "category_id",
+    "current_assignee_id",
+    "requester_id",
+    "technical_specialist_id",
+    "current_stage_id",
+    "workflow_id",
+    "workflow_version_id",
+    "briefing_template_version_id",
+    "category_template_binding_id",
+    "status",
+    "operational_state",
+    "approval_risk",
+    "priority",
+    "deadline_at",
+    "forecast_at",
+    "expected_effort_minutes",
+    "source",
+    "revision",
+    "archived_at",
+    "deleted_at",
+    "created_by",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:499"
+  },
+  {
+   "classe": "DemandStageInstance",
+   "tabela": "demand_stage_instances",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "workflow_version_id",
+    "workflow_stage_id",
+    "position",
+    "state",
+    "assignee_id",
+    "assignment_defaults",
+    "deadline_at",
+    "forecast_at",
+    "entered_at",
+    "left_at",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:567"
+  },
+  {
+   "classe": "DemandStageVisit",
+   "tabela": "demand_stage_visits",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "workflow_version_id",
+    "workflow_stage_id",
+    "visit_number",
+    "action",
+    "assignee_id",
+    "entered_by",
+    "left_by",
+    "entered_at",
+    "left_at",
+    "reason",
+    "acceptance_snapshot",
+    "source",
+    "inferred",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:608"
+  },
+  {
+   "classe": "DemandStateInterval",
+   "tabela": "demand_state_intervals",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "state",
+    "started_at",
+    "ended_at",
+    "reason",
+    "started_by",
+    "ended_by",
+    "source",
+    "inferred",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:648"
+  },
+  {
+   "classe": "DemandBriefingAnswer",
+   "tabela": "demand_briefing_answers",
+   "colunas": [
+    "id",
+    "demand_id",
+    "field_id",
+    "value",
+    "updated_by",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:674"
+  },
+  {
+   "classe": "DemandChecklistItem",
+   "tabela": "demand_checklist_items",
+   "colunas": [
+    "id",
+    "demand_id",
+    "template_item_id",
+    "completed",
+    "completed_by",
+    "completed_at",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:697"
+  },
+  {
+   "classe": "DemandTodoItem",
+   "tabela": "demand_todo_items",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "title",
+    "position",
+    "completed",
+    "completed_by",
+    "completed_at",
+    "created_by",
+    "source_system",
+    "external_id",
+    "import_batch_id",
+    "revision",
+    "deleted_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:723"
+  },
+  {
+   "classe": "DailyImport",
+   "tabela": "daily_imports",
+   "colunas": [
+    "id",
+    "organization_id",
+    "uploaded_by",
+    "filename",
+    "batch_id",
+    "source_date",
+    "source_label",
+    "schema_version",
+    "document_hash",
+    "state",
+    "raw_document",
+    "created_at",
+    "applied_at"
+   ],
+   "onde": "backend/app/models.py:764"
+  },
+  {
+   "classe": "DailyImportItem",
+   "tabela": "daily_import_items",
+   "colunas": [
+    "id",
+    "daily_import_id",
+    "ordinal",
+    "source_item_id",
+    "title_hint",
+    "company_hint",
+    "card_id_hint",
+    "summary",
+    "source_excerpt",
+    "proposals",
+    "mapping_action",
+    "target_demand_id",
+    "new_demand_title",
+    "mapping_note",
+    "reviewed_by",
+    "reviewed_at",
+    "applied_at"
+   ],
+   "onde": "backend/app/models.py:790"
+  },
+  {
+   "classe": "DemandUpdate",
+   "tabela": "demand_updates",
+   "colunas": [
+    "id",
+    "demand_id",
+    "daily_import_item_id",
+    "created_by",
+    "kind",
+    "summary",
+    "payload",
+    "source_system",
+    "external_id",
+    "import_batch_id",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:823"
+  },
+  {
+   "classe": "Comment",
+   "tabela": "comments",
+   "colunas": [
+    "id",
+    "demand_id",
+    "author_id",
+    "content",
+    "source_system",
+    "external_id",
+    "import_batch_id",
+    "revision",
+    "edited_at",
+    "deleted_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:851"
+  },
+  {
+   "classe": "CommentEdit",
+   "tabela": "comment_edits",
+   "colunas": [
+    "id",
+    "comment_id",
+    "edited_by",
+    "previous_content",
+    "new_content",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:879"
+  },
+  {
+   "classe": "DemandWatcher",
+   "tabela": "demand_watchers",
+   "colunas": [
+    "demand_id",
+    "user_profile_id",
+    "added_by",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:898"
+  },
+  {
+   "classe": "DemandFile",
+   "tabela": "demand_files",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "uploaded_by",
+    "comment_id",
+    "original_name",
+    "storage_bucket",
+    "storage_path",
+    "content_type",
+    "size_bytes",
+    "sha256",
+    "source_system",
+    "external_id",
+    "external_url",
+    "import_batch_id",
+    "is_cover",
+    "revision",
+    "deleted_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:917"
+  },
+  {
+   "classe": "TimeEntry",
+   "tabela": "time_entries",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "user_profile_id",
+    "source",
+    "timer_slot",
+    "state",
+    "started_at",
+    "ended_at",
+    "duration_minutes",
+    "note",
+    "revision",
+    "deleted_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:966"
+  },
+  {
+   "classe": "BulkDemandBatch",
+   "tabela": "bulk_demand_batches",
+   "colunas": [
+    "id",
+    "organization_id",
+    "created_by",
+    "batch_key",
+    "document_hash",
+    "result",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:996"
+  },
+  {
+   "classe": "BulkDemandItem",
+   "tabela": "bulk_demand_items",
+   "colunas": [
+    "id",
+    "organization_id",
+    "batch_id",
+    "external_key",
+    "demand_id"
+   ],
+   "onde": "backend/app/models.py:1015"
+  },
+  {
+   "classe": "AppSession",
+   "tabela": "app_sessions",
+   "colunas": [
+    "id",
+    "user_profile_id",
+    "token_hash",
+    "access_token_ciphertext",
+    "refresh_token_ciphertext",
+    "expires_at",
+    "idle_expires_at",
+    "last_seen_at",
+    "revoked_at",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:1034"
+  },
+  {
+   "classe": "AuditEvent",
+   "tabela": "audit_events",
+   "colunas": [
+    "id",
+    "organization_id",
+    "actor_user_id",
+    "event_type",
+    "source",
+    "request_id",
+    "metadata_json",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:1055"
+  },
+  {
+   "classe": "TrelloImportBatch",
+   "tabela": "trello_import_batches",
+   "colunas": [
+    "id",
+    "organization_id",
+    "uploaded_by",
+    "filename",
+    "board_id",
+    "board_name",
+    "document_hash",
+    "state",
+    "total_cards",
+    "created_cards",
+    "updated_cards",
+    "unchanged_cards",
+    "archived_cards",
+    "summary_json",
+    "changes_json",
+    "created_at",
+    "applied_at",
+    "reverted_at"
+   ],
+   "onde": "backend/app/models.py:1072"
+  },
+  {
+   "classe": "TrelloCardLink",
+   "tabela": "trello_card_links",
+   "colunas": [
+    "id",
+    "organization_id",
+    "board_id",
+    "card_id",
+    "demand_id",
+    "last_import_id",
+    "source_hash",
+    "source_updated_at",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:1104"
+  },
+  {
+   "classe": "DemandRevision",
+   "tabela": "demand_revisions",
+   "colunas": [
+    "id",
+    "organization_id",
+    "demand_id",
+    "revision",
+    "operation",
+    "snapshot",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:1132"
+  },
+  {
+   "classe": "DataRetentionPolicy",
+   "tabela": "data_retention_policies",
+   "colunas": [
+    "organization_id",
+    "automatic_enabled",
+    "interval_days",
+    "completed_after_days",
+    "last_run_at",
+    "updated_by",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:1149"
+  },
+  {
+   "classe": "PrivacyNoticeVersion",
+   "tabela": "privacy_notice_versions",
+   "colunas": [
+    "id",
+    "version",
+    "published_at",
+    "active"
+   ],
+   "onde": "backend/app/models.py:1166"
+  },
+  {
+   "classe": "PrivacyAcknowledgement",
+   "tabela": "privacy_acknowledgements",
+   "colunas": [
+    "id",
+    "user_profile_id",
+    "notice_id",
+    "acknowledged_at"
+   ],
+   "onde": "backend/app/models.py:1176"
+  },
+  {
+   "classe": "AssistantConversation",
+   "tabela": "assistant_conversations",
+   "colunas": [
+    "id",
+    "membership_id",
+    "title",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:1193"
+  },
+  {
+   "classe": "AssistantMessage",
+   "tabela": "assistant_messages",
+   "colunas": [
+    "id",
+    "conversation_id",
+    "position",
+    "role",
+    "content",
+    "created_at"
+   ],
+   "onde": "backend/app/models.py:1209"
+  },
+  {
+   "classe": "EmailSettings",
+   "tabela": "email_settings",
+   "colunas": [
+    "organization_id",
+    "planning_enabled",
+    "planning_time",
+    "planning_days",
+    "holidays",
+    "excluded_profile_ids",
+    "revision",
+    "updated_by",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:1229"
+  },
+  {
+   "classe": "EmailDelivery",
+   "tabela": "email_deliveries",
+   "colunas": [
+    "id",
+    "organization_id",
+    "user_profile_id",
+    "kind",
+    "day",
+    "status",
+    "attempts",
+    "error",
+    "created_at",
+    "updated_at"
+   ],
+   "onde": "backend/app/models.py:1253"
+  }
+ ],
+ "telas": [
+  {
+   "arquivo": "frontend/src/App.tsx",
+   "componentes": [
+    "Brand",
+    "Field",
+    "PasswordField",
+    "Notice",
+    "AuthShell",
+    "Login",
+    "Register",
+    "Forgot",
+    "ChangePasswordForm",
+    "ForcedPasswordChange",
+    "Pending",
+    "App"
+   ],
+   "linhas": 159
+  },
+  {
+   "arquivo": "frontend/src/components/ActionIcon.tsx",
+   "componentes": [
+    "ActionIcon"
+   ],
+   "linhas": 12
+  },
+  {
+   "arquivo": "frontend/src/components/ActionMenu.tsx",
+   "componentes": [
+    "ActionMenu"
+   ],
+   "linhas": 36
+  },
+  {
+   "arquivo": "frontend/src/components/InterfaceIcon.tsx",
+   "componentes": [
+    "InterfaceIcon"
+   ],
+   "linhas": 20
+  },
+  {
+   "arquivo": "frontend/src/components/ValidatedForm.tsx",
+   "componentes": [
+    "ValidatedForm"
+   ],
+   "linhas": 133
+  },
+  {
+   "arquivo": "frontend/src/components/WarningReview.tsx",
+   "componentes": [
+    "WarningReview"
+   ],
+   "linhas": 122
+  },
+  {
+   "arquivo": "frontend/src/components/WorkspaceHeader.tsx",
+   "componentes": [
+    "WorkspaceHeader"
+   ],
+   "linhas": 80
+  },
+  {
+   "arquivo": "frontend/src/features/assistant/AssistantBubble.tsx",
+   "componentes": [
+    "AssistantBubble"
+   ],
+   "linhas": 22
+  },
+  {
+   "arquivo": "frontend/src/features/assistant/AssistantPage.tsx",
+   "componentes": [
+    "AssistantPage"
+   ],
+   "linhas": 34
+  },
+  {
+   "arquivo": "frontend/src/features/assistant/ChatThread.tsx",
+   "componentes": [
+    "Rich",
+    "Answer",
+    "ChatThread"
+   ],
+   "linhas": 71
+  },
+  {
+   "arquivo": "frontend/src/features/collaboration/ActivityPanel.tsx",
+   "componentes": [
+    "ActivityAvatar",
+    "ActivityPanel"
+   ],
+   "linhas": 312
+  },
+  {
+   "arquivo": "frontend/src/features/collaboration/CommentComposer.tsx",
+   "componentes": [
+    "CommentComposer"
+   ],
+   "linhas": 106
+  },
+  {
+   "arquivo": "frontend/src/features/emails/EmailSettingsPage.tsx",
+   "componentes": [
+    "EmailSettingsPage"
+   ],
+   "linhas": 80
+  },
+  {
+   "arquivo": "frontend/src/features/files/FilesPanel.tsx",
+   "componentes": [
+    "FilesPanel"
+   ],
+   "linhas": 360
+  },
+  {
+   "arquivo": "frontend/src/features/gallery/MasonryGallery.tsx",
+   "componentes": [
+    "MasonryGallery"
+   ],
+   "linhas": 67
+  },
+  {
+   "arquivo": "frontend/src/features/governance/GovernanceSettings.tsx",
+   "componentes": [
+    "GovernanceSettings"
+   ],
+   "linhas": 261
+  },
+  {
+   "arquivo": "frontend/src/features/integrations/ChatGPTConnection.tsx",
+   "componentes": [
+    "ChatGPTConnection",
+    "ChatGPTConsent"
+   ],
+   "linhas": 84
+  },
+  {
+   "arquivo": "frontend/src/features/management/FunctionsManager.tsx",
+   "componentes": [
+    "RoleForm",
+    "FunctionImpactDialog",
+    "FunctionsManager"
+   ],
+   "linhas": 576
+  },
+  {
+   "arquivo": "frontend/src/features/management/ManagementDialogs.tsx",
+   "componentes": [
+    "ResponsibilityEditor",
+    "RemovalDialog",
+    "PersonRemovalDialog",
+    "RemovedAccessList"
+   ],
+   "linhas": 97
+  },
+  {
+   "arquivo": "frontend/src/features/notifications/NotificationSettings.tsx",
+   "componentes": [
+    "NotificationSettings"
+   ],
+   "linhas": 25
+  },
+  {
+   "arquivo": "frontend/src/features/performance/PerformanceCharts.tsx",
+   "componentes": [
+    "PerformanceTimeline",
+    "PerformanceDays"
+   ],
+   "linhas": 34
+  },
+  {
+   "arquivo": "frontend/src/features/performance/PersonalJournal.tsx",
+   "componentes": [
+    "PersonalThermometer",
+    "PersonalJournal"
+   ],
+   "linhas": 213
+  },
+  {
+   "arquivo": "frontend/src/features/performance/PersonalPerformancePage.tsx",
+   "componentes": [
+    "PersonalPerformancePage"
+   ],
+   "linhas": 62
+  },
+  {
+   "arquivo": "frontend/src/features/reports/DeliveryTrend.tsx",
+   "componentes": [
+    "DeliveryTrend"
+   ],
+   "linhas": 219
+  },
+  {
+   "arquivo": "frontend/src/features/reports/OperationsPanels.tsx",
+   "componentes": [
+    "QueueHeatmap",
+    "PriorityPressure",
+    "PeoplePerformance",
+    "CardList"
+   ],
+   "linhas": 323
+  },
+  {
+   "arquivo": "frontend/src/features/reports/ReportCharts.tsx",
+   "componentes": [
+    "DeadlineRisk",
+    "FunctionBottlenecks",
+    "TimeAllocation"
+   ],
+   "linhas": 234
+  },
+  {
+   "arquivo": "frontend/src/features/time/GlobalTimer.tsx",
+   "componentes": [
+    "StopwatchIcon",
+    "GlobalTimer"
+   ],
+   "linhas": 313
+  },
+  {
+   "arquivo": "frontend/src/features/time/TimePanel.tsx",
+   "componentes": [
+    "TimePanel"
+   ],
+   "linhas": 449
+  },
+  {
+   "arquivo": "frontend/src/features/time/TimerSettings.tsx",
+   "componentes": [
+    "TimerSettings"
+   ],
+   "linhas": 78
+  },
+  {
+   "arquivo": "frontend/src/pages/BulkDemandsPage.tsx",
+   "componentes": [
+    "BulkDemandsPage"
+   ],
+   "linhas": 379
+  },
+  {
+   "arquivo": "frontend/src/pages/CalendarPage.tsx",
+   "componentes": [
+    "ThemeIcon",
+    "AvatarView",
+    "CalendarEvent",
+    "CalendarGantt",
+    "CalendarPage"
+   ],
+   "linhas": 787
+  },
+  {
+   "arquivo": "frontend/src/pages/OverviewPage.tsx",
+   "componentes": [
+    "DateStamp",
+    "Person",
+    "OverviewPage",
+    "OverviewDashboard"
+   ],
+   "linhas": 98
+  },
+  {
+   "arquivo": "frontend/src/pages/ReportsPage.tsx",
+   "componentes": [
+    "ReportsPage"
+   ],
+   "linhas": 392
+  },
+  {
+   "arquivo": "frontend/src/pages/TeamPage.tsx",
+   "componentes": [
+    "TeamPage"
+   ],
+   "linhas": 184
+  },
+  {
+   "arquivo": "frontend/src/pages/WorkflowPage.tsx",
+   "componentes": [
+    "Field",
+    "Notice",
+    "WorkflowStageModal",
+    "WorkflowModal",
+    "WorkflowPage"
+   ],
+   "linhas": 788
+  },
+  {
+   "arquivo": "frontend/src/WorkspaceApp.tsx",
+   "componentes": [
+    "Brand",
+    "Field",
+    "PasswordField",
+    "Notice",
+    "DailyImportModal",
+    "AvatarView",
+    "CardCover",
+    "DemandCard",
+    "WorkCard",
+    "PersonalColumnsModal",
+    "WorkBoard",
+    "ThemeIcon",
+    "NavIcon",
+    "SaveViewModal",
+    "ManualDemandModal",
+    "QuickCaptureModal",
+    "TaskDrawer",
+    "CatalogModal",
+    "BriefingTemplateModal",
+    "InterfaceThemeModal",
+    "ProfilePage",
+    "ChangePasswordForm",
+    "BriefingPanel",
+    "ChecklistPanel",
+    "WorkflowTimelineView",
+    "DemandStageDock",
+    "DemandDetail",
+    "ComingSection",
+    "Dashboard",
+    "WorkspaceApp"
+   ],
+   "linhas": 1517
+  }
+ ],
+ "ferramentas_ia_mcp": [
+  {
+   "nome": "search",
+   "onde": "backend/app/assistant/tools.py:613"
+  },
+  {
+   "nome": "fetch",
+   "onde": "backend/app/assistant/tools.py:621"
+  },
+  {
+   "nome": "consultar_fila",
+   "onde": "backend/app/assistant/tools.py:629"
+  },
+  {
+   "nome": "meu_dia",
+   "onde": "backend/app/assistant/tools.py:639"
+  },
+  {
+   "nome": "meu_desempenho",
+   "onde": "backend/app/assistant/tools.py:647"
+  },
+  {
+   "nome": "historico_card",
+   "onde": "backend/app/assistant/tools.py:655"
+  },
+  {
+   "nome": "agenda",
+   "onde": "backend/app/assistant/tools.py:663"
+  },
+  {
+   "nome": "relatorio_operacional",
+   "onde": "backend/app/assistant/tools.py:672"
+  },
+  {
+   "nome": "catalogos",
+   "onde": "backend/app/assistant/tools.py:681"
+  }
+ ],
+ "marcas_no_codigo": [],
+ "arquivos_nao_analisados": []
+}

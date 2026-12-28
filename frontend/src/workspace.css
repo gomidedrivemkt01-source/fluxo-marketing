@@ -261,6 +261,9 @@
   .navigation-capsule { max-width: 100%; padding: 4px; }
   .nav-group-trigger { min-height: 35px; gap: 4px; padding-inline: 11px; font-size: .73rem; }
   .nav-group-trigger .interface-icon { width: 11px; height: 11px; }
+  /* Five groups (with Departamentos) only fit a phone without the chevrons. */
+  .navigation-capsule .nav-group-trigger { padding-inline: 8px; }
+  .navigation-capsule .nav-group-trigger .interface-icon { display: none; }
   .navigation-popover { position: fixed; top: 126px; left: 16px; right: 16px; min-width: 0; max-height: calc(100dvh - 150px); overflow: auto; }
   .alerts-popover { position: fixed; left: 16px; right: 16px; top: 65px; width: auto; max-width: none; }
   .header-popover.profile-popover { min-width: 210px; }

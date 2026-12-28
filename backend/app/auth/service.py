@@ -14,6 +14,7 @@ from app.core.security import hash_session_token, new_session_token
 from app.models import (
     AppSession,
     AuditEvent,
+    Department,
     McpGrant,
     Membership,
     MembershipStatus,
@@ -110,6 +111,15 @@ class SessionService:
                     position=position,
                 )
             )
+        self.db.add(
+            Department(
+                organization_id=organization.id,
+                slug="marketing",
+                name="Marketing",
+                description="Conteúdo, aprovações e publicações",
+                tabs=["approvals", "calendar", "posts"],
+            )
+        )
         self.db.flush()
         return organization
 

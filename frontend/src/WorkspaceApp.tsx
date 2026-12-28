@@ -36,6 +36,7 @@ import { buildSavedView, type SavedView, type SavedViewFilters } from "./feature
 import { ValidatedForm } from "./components/ValidatedForm";
 import { ActionMenu } from "./components/ActionMenu";
 import { useViewState } from "./features/focus/viewState";
+import type { Department } from "./features/departments/model";
 import { demandCategoryOptions, matchesDemandCategory } from "./features/focus/categoryFilter";
 import { WarningReview } from "./components/WarningReview";
 import { GlobalTimer } from "./features/time/GlobalTimer";
@@ -54,6 +55,8 @@ const ActivityPanel = lazy(loadActivityPanel);
 const AssistantBubble = lazy(() => import("./features/assistant/AssistantBubble"));
 const AssistantPage = lazy(() => import("./features/assistant/AssistantPage"));
 const EmailSettingsPage = lazy(() => import("./features/emails/EmailSettingsPage"));
+const DepartmentPage = lazy(() => import("./features/departments/DepartmentPage"));
+const DepartmentSettingsPage = lazy(() => import("./features/departments/DepartmentSettingsPage"));
 const FilesPanel = lazy(loadFilesPanel);
 const TimePanel = lazy(loadTimePanel);
 const BulkDemandsRoute = lazy(() => import("./pages/BulkDemandsPage"));
@@ -122,7 +125,7 @@ export type Demand = {
 };
 type Profile = { profileId: string; name: string; email: string; timezone: string; role: string | null; revision: number; avatarUrl: string | null; preferences: ViewPreferences };
 type WorkspacePageData = { companies?: Company[] | null; categories?: Category[] | null; workflows?: Workflow[] | null; stages?: WorkflowStage[] | null; people?: Person[] | null; demands?: Demand[] | null; profile: Profile };
-type WorkspacePage = "overview" | "my-work" | "demands" | "calendar" | "bulk-demands" | "companies" | "team" | "reports" | "intelligence" | "workflows" | "categories" | "users" | "settings" | "profile" | "assistant" | "emails";
+type WorkspacePage = "overview" | "my-work" | "demands" | "calendar" | "bulk-demands" | "companies" | "team" | "reports" | "intelligence" | "workflows" | "categories" | "users" | "settings" | "profile" | "assistant" | "emails" | "departments" | "department-settings";
 type DailyProposal = { proposalId: string; type: string; payload: Record<string, unknown> };
 type DailyItem = {
   id: string;
@@ -440,6 +443,8 @@ const pageTitles: Record<WorkspacePage, string> = {
   profile: "Meu perfil",
   assistant: "Assistente",
   emails: "E-mails de aviso",
+  departments: "Departamento",
+  "department-settings": "Departamentos",
 };
 
 const workspacePages = Object.keys(pageTitles) as WorkspacePage[];
@@ -452,7 +457,13 @@ function pageFromLocation(): WorkspacePage {
   return workspacePages.includes(pathPage) ? pathPage : "overview";
 }
 
+function departmentFromLocation(): string {
+  const [first, second] = window.location.pathname.replace(/^\/+|\/+$/g, "").split("/");
+  return first === "departments" ? second ?? "" : "";
+}
+
 function pageUrl(page: WorkspacePage): string {
+  if (page === "departments" && departmentFromLocation()) return window.location.pathname;
   const params = new URLSearchParams(window.location.search);
   params.delete("card");
   const query = params.toString();
@@ -1274,8 +1285,8 @@ function updateOperationalDemand(items: Demand[], updated: Demand): Demand[] {
 }
 
 function Dashboard({ session, logout, onSession }: { session: Session; logout: () => void; onSession: (session: Session) => void }) {
-  const adminPages: WorkspacePage[] = ["workflows", "categories", "users", "settings", "emails"];
-  const adminOnlyPages: WorkspacePage[] = ["settings"];
+  const adminPages: WorkspacePage[] = ["workflows", "categories", "users", "settings", "emails", "department-settings"];
+  const adminOnlyPages: WorkspacePage[] = ["settings", "department-settings"];
   const canManage = session.role === "admin" || session.role === "coordinator"; const canCreate = session.role !== "viewer";
   const canOpenPage = (value: WorkspacePage) => (canManage || !adminPages.includes(value)) && (session.role === "admin" || !adminOnlyPages.includes(value));
   const initialPage = pageFromLocation();
@@ -1284,6 +1295,9 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]); const [roleAssignments, setRoleAssignments] = useState<JobRoleAssignment[]>([]);
   const [selectedDemandTab, setSelectedDemandTab] = useState<DemandDetailTab>("overview"); const [showQuickCapture, setShowQuickCapture] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [departments, setDepartments] = useState<Department[] | null>(null);
+  const [departmentSlug, setDepartmentSlug] = useState(departmentFromLocation);
+  const loadDepartments = async () => { setDepartments(await api<Department[]>("/departments")); };
   const [pageLoading, setPageLoading] = useState(true);
   const [pageLoadError, setPageLoadError] = useState("");
   const [notificationInbox, setNotificationInbox] = useState<NotificationInbox | null>(null);
@@ -1291,6 +1305,11 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const loadedPages = useRef(new Set<WorkspacePage>());
   const routeRequest = useRef(0);
   const publishedWorkflows = workflows.filter((workflow) => workflow.lifecycleState === "PUBLISHED");
+  function goDepartment(slug: string) {
+    setDepartmentSlug(slug); setPage("departments"); setSelectedDemand(null); setSelectedDemandTab("overview"); setDrawerDemand(null);
+    window.history.pushState({ page: "departments" }, "", `/departments/${slug}`);
+    window.scrollTo({ top: 0 });
+  }
   function go(next: WorkspacePage, replace = false) {
     if (!canOpenPage(next)) next = "overview";
     setPage(next); setSelectedDemand(null); setSelectedDemandTab("overview"); setDrawerDemand(null);
@@ -1337,11 +1356,11 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   }
   async function loadRouteData(target: WorkspacePage, force = false, foreground = true) {
     // The assistant page reads its own data.
-    if (target === "assistant" || target === "emails" || (!force && loadedPages.current.has(target))) { if (foreground) { setPageLoading(false); setPageLoadError(""); } return; }
+    if (target === "assistant" || target === "emails" || target === "department-settings" || (!force && loadedPages.current.has(target))) { if (foreground) { setPageLoading(false); setPageLoadError(""); } return; }
     const request = foreground ? ++routeRequest.current : routeRequest.current;
     if (foreground) { setPageLoading(true); setPageLoadError(""); }
     try {
-      const data = await api<WorkspacePageData>(`/workspace/pages/${target}${target === "calendar" ? "?catalogOnly=true" : ""}`);
+      const data = await api<WorkspacePageData>(`/workspace/pages/${target === "departments" ? "companies" : target}${target === "calendar" ? "?catalogOnly=true" : ""}`);
       applyWorkspaceData(data);
       loadedPages.current.add(target);
     } catch (caught) {
@@ -1379,6 +1398,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
     catch (caught) { setError(messageFrom(caught)); }
   }
   useEffect(() => { setError(""); void loadRouteData(page).catch(() => undefined); }, [page]);
+  useEffect(() => { void loadDepartments().catch(() => setDepartments([])); }, [session.role]);
   useEffect(() => { void loadPageData(page).catch((caught) => setError(messageFrom(caught))); }, [page, session.role]);
   useEffect(() => {
     if (page !== "demands") return;
@@ -1406,7 +1426,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
     const listener = () => {
       const value = pageFromLocation();
       const allowed = canOpenPage(value) ? value : "overview";
-      setPage(allowed); setSelectedDemand(null); setSelectedDemandTab("overview"); setDrawerDemand(null);
+      setDepartmentSlug(departmentFromLocation()); setPage(allowed); setSelectedDemand(null); setSelectedDemandTab("overview"); setDrawerDemand(null);
       if (allowed !== value) window.history.replaceState({ page: allowed }, "", pageUrl(allowed));
     };
     window.addEventListener("popstate", listener);
@@ -1463,6 +1483,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const pending = useMemo(() => users.filter((user) => user.state === "pending_approval"), [users]);
   const navigation: NavigationGroup[] = [
     { label: "Trabalho", links: [{ id: "overview", icon: homeIcon, label: "Visão geral" }, { id: "my-work", icon: myWorkIcon, label: "Meu trabalho" }, { id: "demands", icon: demandsIcon, label: "Demandas" }, { id: "calendar", icon: calendarIcon, label: "Calendário" }, { id: "bulk-demands", icon: demandsIcon, label: "Demandas em massa" }, { id: "assistant", icon: assistantIcon, label: "Assistente · Beta" }] },
+    ...(departments?.some((item) => item.active) || session.role === "admin" ? [{ label: "Departamentos", hover: true, links: [...(departments ?? []).filter((item) => item.active).map((item) => ({ id: `departments/${item.slug}`, icon: companiesIcon, label: item.name })), ...(session.role === "admin" ? [{ id: "department-settings", icon: settingsIcon, label: "Gerenciar departamentos" }] : [])] }] : []),
     { label: "Equipe", links: [{ id: "companies", icon: companiesIcon, label: "Empresas" }, { id: "team", icon: teamIcon, label: "Equipe" }] },
     { label: "Análise", links: [{ id: "reports", icon: reportsIcon, label: "Relatórios" }, { id: "intelligence", icon: dailyIcon, label: "Dailys", badge: imports.filter((item) => item.state === "reviewing").length }] },
     ...(canManage ? [{ label: "Gestão", links: [{ id: "workflows", icon: workflowIcon, label: "Workflows" }, { id: "categories", icon: categoriesIcon, label: "Categorias" }, { id: "users", icon: accessIcon, label: "Acessos", badge: pending.length }, { id: "emails", icon: dailyIcon, label: "E-mails de aviso" }, ...(session.role === "admin" ? [{ id: "settings", icon: settingsIcon, label: "Configurações" }] : [])] }] : []),
@@ -1470,7 +1491,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   const personalAlerts = notificationInbox?.items.map(item => ({ id: item.id, title: item.title, reason: `${item.participating ? "Sua participação · " : ""}${item.reason}`, deadline: dateLabel(item.deadlineAt) })) ?? [];
   const deadlineWarningDays = notificationInbox?.policy.enabled && notificationInbox.policy.dueSoon ? notificationInbox.policy.warningDays : 0;
   let content: React.ReactNode;
-  if (selectedDemand) content = <DemandDetail key={selectedDemand.id} demand={selectedDemand} companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} canEdit={canCreate} canEditEstimate={canManage} canDelete={canManage} initialTab={selectedDemandTab} onBack={() => { setSelectedDemand(null); go(page === "overview" || page === "calendar" || page === "my-work" || page === "reports" || page === "assistant" ? page : "demands"); }} onSaved={(updated) => { setSelectedDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setSelectedDemand(null); await loadData(); }} />;
+  if (selectedDemand) content = <DemandDetail key={selectedDemand.id} demand={selectedDemand} companies={companies} categories={categories} workflows={publishedWorkflows} people={people} stages={stages} canEdit={canCreate} canEditEstimate={canManage} canDelete={canManage} initialTab={selectedDemandTab} onBack={() => { setSelectedDemand(null); go(page === "overview" || page === "calendar" || page === "my-work" || page === "reports" || page === "assistant" || page === "departments" ? page : "demands"); }} onSaved={(updated) => { setSelectedDemand((current) => current?.id === updated.id ? updated : current); setDemands((items) => updateOperationalDemand(items, updated)); }} onRemoved={async () => { setSelectedDemand(null); await loadData(); }} />;
   else if (pageLoading) content = <section className="panel feature-loading route-loading"><span className="loader" /><p>Carregando {pageTitles[page].toLocaleLowerCase("pt-BR")}…</p></section>;
   else if (pageLoadError) content = <section className="panel route-load-error"><h3>Não foi possível carregar esta página</h3><p>{pageLoadError}</p><button className="primary compact" type="button" onClick={() => void loadRouteData(page, true).catch(() => undefined)}>Tentar novamente</button></section>;
   else if (page === "overview") content = <OverviewRoute onOpenId={(id) => void openDemandById(id)} warningDays={deadlineWarningDays} key={profile?.profileId} demands={demands} profileId={profile?.profileId ?? ""} timeZone={profile?.timezone ?? "America/Sao_Paulo"} canViewTeam={canManage} canCreate={canCreate} onOpen={openDemand} />;
@@ -1480,6 +1501,12 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else if (page === "companies") content = <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow dark">Cadastros ativos</span><h3>Empresas atendidas</h3></div>{canManage && <button className="small-button" onClick={() => setCatalogModal({ kind: "company" })}>+ Nova empresa</button>}</div>{companies.length ? <div className="entity-cards">{companies.map((company) => <article key={company.id}><i style={{ background: company.color }} /><div><strong>{company.name}</strong><span>{company.shortName} · {company.code}</span><p>{company.description || "Sem descrição cadastrada."}</p></div>{canManage && <div className="entity-actions"><button className="table-action" onClick={() => setCatalogModal({ kind: "company", item: company })}>Editar</button><button className="table-action danger-text" disabled={removingCompany === company.id} onClick={() => void removeCompany(company)}>{removingCompany === company.id ? "Excluindo…" : "Excluir"}</button></div>}</article>)}</div> : <div className="empty-state"><span>▦</span><h3>Nenhuma empresa cadastrada</h3></div>}</section>;
   else if (page === "assistant") content = <AssistantPage showSetup={session.role === "admin"} onOpenCard={(id) => void openDemandById(id, true)} />;
   else if (page === "emails") content = <EmailSettingsPage />;
+  else if (page === "department-settings") content = <DepartmentSettingsPage departments={departments ?? []} onSaved={loadDepartments} />;
+  else if (page === "departments") {
+    const department = departments?.find((item) => item.slug === departmentSlug && item.active);
+    content = department && profile ? <DepartmentPage key={department.id} department={department} profileId={profile.profileId} canCreate={canCreate} onOpenCard={(id) => void openDemandById(id, true)} />
+      : departments ? <Notice>Você não tem acesso a este departamento.</Notice> : <section className="panel feature-loading route-loading"><span className="loader" /></section>;
+  }
   else if (page === "team") content = canManage ? <TeamRoute users={users} isAdmin={session.role === "admin"} ownProfileId={profile?.profileId} onReload={loadData} /> : <Notice>A gestão da equipe está disponível para administradores e coordenadores.</Notice>;
   else if (page === "reports") content = <ReportsRoute profileId={profile?.profileId ?? ""} key={profile?.profileId} canViewTeam={canManage} people={people} onOpen={(demandId) => void openDemandById(demandId)} />;
   else if (page === "intelligence") content = <section className="panel page-panel"><div className="intelligence-hero"><div><span className="beta-chip">Beta</span><h3>Importação assistida de Dailys</h3><p>Envie um JSON analisado e escolha, item por item, qual card receberá a informação. Nenhuma alteração é aplicada sem sua revisão.</p></div>{canManage && <button className="primary action-primary" onClick={() => { setResumeImport(null); setShowImport(true); }}>Importar JSON</button>}</div>{imports.length ? <div className="table-wrap"><table><thead><tr><th>Relatório</th><th>Progresso</th><th>Situação</th><th>Ação</th></tr></thead><tbody>{imports.map((item) => <tr key={item.id}><td><strong>{item.sourceLabel}</strong><small className="table-subtitle">{item.filename}</small></td><td>{item.reviewedItems} de {item.totalItems}</td><td><span className={`import-state ${item.state}`}>{item.state === "applied" ? "Aplicada" : "Em revisão"}</span></td><td>{item.state === "reviewing" ? <button className="table-action" onClick={() => { setResumeImport(item); setShowImport(true); }}>Continuar revisão</button> : "Concluída"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><span>◇</span><h3>Nenhuma importação realizada</h3><p>Este recurso complementa o trabalho manual quando houver um relatório estruturado.</p></div>}</section>;
@@ -1490,7 +1517,7 @@ function Dashboard({ session, logout, onSession }: { session: Session; logout: (
   else content = <GovernanceSettingsRoute onReload={loadData} />;
   if (page === "users" && session.role === "admin" && !selectedDemand) content = <>{content}<RemovedAccessList users={users} ownProfileId={profile?.profileId} onReload={loadData} /></>;
   return <div className="app-shell top-navigation" style={themeStyle(profile?.preferences)}>
-    <WorkspaceHeader brand={<Brand />} groups={navigation} page={page} name={profile?.name ?? session.name} role={session.role ? roleNames[session.role] ?? session.role : "Sem perfil"} avatarUrl={profile?.avatarUrl} alerts={personalAlerts} onGo={(target) => go(target as WorkspacePage)} onLogout={logout} onPreload={(target) => preloadPageModule(target as WorkspacePage)} onLoadAlerts={refreshNotifications} onCreateDemand={canCreate && workAreaPages.has(page) && !selectedDemand ? () => void openCreateDemand() : undefined} onOpenAlert={(id) => void openDemandById(id)} onOpenAssistant={page === "assistant" ? undefined : () => setAssistantOpen((value) => !value)} />
+    <WorkspaceHeader brand={<Brand />} groups={navigation} page={page === "departments" ? `departments/${departmentSlug}` : page} name={profile?.name ?? session.name} role={session.role ? roleNames[session.role] ?? session.role : "Sem perfil"} avatarUrl={profile?.avatarUrl} alerts={personalAlerts} onGo={(target) => target.startsWith("departments/") ? goDepartment(target.slice("departments/".length)) : go(target as WorkspacePage)} onLogout={logout} onPreload={(target) => preloadPageModule(target as WorkspacePage)} onLoadAlerts={refreshNotifications} onCreateDemand={canCreate && workAreaPages.has(page) && !selectedDemand ? () => void openCreateDemand() : undefined} onOpenAlert={(id) => void openDemandById(id)} onOpenAssistant={page === "assistant" ? undefined : () => setAssistantOpen((value) => !value)} />
     <main id="main-workspace" className={`workspace${selectedDemand ? " demand-open" : ""}`}>
       {error && <Notice>{error}</Notice>}<Suspense fallback={<section className="panel feature-loading route-loading"><span className="loader" /></section>}>{content}</Suspense>
     </main>
