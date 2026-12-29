@@ -13,6 +13,7 @@ from app.api.access import require_permission
 from app.api.errors import ApiError
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
+from app.content_notices import bell_items
 from app.database import get_db
 from app.models import (
     AuditEvent,
@@ -36,6 +37,10 @@ class PolicyOut(BaseModel):
     approvals: bool = True
     include_participating: bool = Field(default=True, alias="includeParticipating")
     revision: int = 0
+
+    @property
+    def approvals_on(self) -> bool:
+        return self.enabled and self.approvals
 
 
 class PolicyUpdate(PolicyOut):
@@ -187,4 +192,6 @@ def inbox(
             item["title"],
         )
     )
+    if policy.approvals:
+        items += bell_items(db, principal.membership.organization_id, principal.profile.id)
     return {"policy": policy.model_dump(by_alias=True), "items": items, "total": len(items)}

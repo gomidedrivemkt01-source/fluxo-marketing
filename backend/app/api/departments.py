@@ -7,15 +7,17 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.access import require_active, require_any_permission
 from app.api.errors import ApiError
+from app.api.notifications import policy_for
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
+from app.content_notices import approval_messages, send_messages
 from app.database import get_db
 from app.models import (
     AuditEvent,
@@ -608,6 +610,7 @@ def reschedule_post(
 def act_on_post(
     post_id: uuid.UUID,
     body: ActionBody,
+    background: BackgroundTasks,
     access: Access = Depends(member_access),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
@@ -628,6 +631,51 @@ def act_on_post(
     post.status = target
     record(db, access, post, body.action, body.note or None)
     touch(post)
+    db.commit()
+    if body.action in {"submit", "approve", "request_changes"} and policy_for(
+        db, post.organization_id
+    ).approvals_on:
+        messages = approval_messages(
+            db, post, access.department, access.principal.profile, body.note
+        )
+        if messages:
+            background.add_task(send_messages, messages)
+    return post_detail(db, access, post)
+
+
+@router.post(
+    "/{slug}/posts/{post_id}/duplicate", status_code=201, dependencies=[Depends(require_csrf)]
+)
+def duplicate_post(
+    post_id: uuid.UUID,
+    access: Access = Depends(member_access),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    require_editor(access)
+    source = get_post(db, access, post_id)
+    view = post_views(db, access, [source])[0]
+    post = ContentPost(
+        organization_id=source.organization_id,
+        department_id=source.department_id,
+        company_id=source.company_id,
+        # Cards and files removed since the original was saved are not carried over.
+        demand_id=source.demand_id if view["demandId"] else None,
+        media_file_ids=[item["id"] for item in view["media"]],
+        title=f"{source.title[:190]} (cópia)",
+        channels=list(source.channels),
+        format=source.format,
+        caption=source.caption,
+        channel_captions=dict(source.channel_captions),
+        first_comment=source.first_comment,
+        labels=list(source.labels),
+        # No date, so the copy never lands on the calendar by accident.
+        scheduled_at=None,
+        status="draft",
+        created_by=access.principal.profile.id,
+    )
+    db.add(post)
+    db.flush()
+    record(db, access, post, "created", f"Cópia de “{source.title}”.")
     db.commit()
     return post_detail(db, access, post)
 

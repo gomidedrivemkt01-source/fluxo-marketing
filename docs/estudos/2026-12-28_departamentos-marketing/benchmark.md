@@ -78,3 +78,55 @@ Cronômetro e tempo trabalhado por card, workflows versionados e importação as
 | 12 | https://www.mlabs.com.br/planos/ | 2026-12-28 | página | assinatura e complemento |
 
 Trello: https://trello.com/pt-BR/pricing (página, 2026-12-28; calendário no Premium).
+
+## Rodada 2: módulos que faltavam
+
+Documentação pública; nada foi testado numa conta. Planos e preços por módulo: ver [12].
+
+**Calendário e produção** [23][24][25]: visão em grade e em lista (não encontramos visão semanal); filtros por perfil, título, situação, canal e etiqueta; adicionar em um dia um agendamento, uma ideia ou uma data (datas podem repetir, valer para todos os perfis e ser importadas em .ics); clonar, pausar, editar e excluir enquanto agendado. Assinaturas de legenda e grupos de etiquetas por perfil podem entrar automaticamente. Ações em massa e importação de posts em massa: não confirmado.
+
+**Perfis e conexão** [27][31]: cada perfil é uma marca, cobrado por perfil; a permissão dada pela rede pode expirar, e o que não saiu precisa ser reagendado.
+
+**Limites de publicação** [28][29][30]: pelo agendamento do Instagram não vão figurinhas, enquetes, links, localização nem música; até 20 marcações e 3 colaboradores. Story do Facebook: uma mídia, 1080×1920, imagem até 4 MB, vídeo até 500 MB e 60 s. Capas de vídeo têm limite por rede.
+
+**Analytics** [13][14][15][16][17][18][19]: relatórios com blocos (indicadores, tabela, gráficos, texto), modelos, comparação com o período anterior, exportação em PDF, PPTX e CSV, link e envio semanal ou mensal; concorrentes do Instagram (até 5); painel por marca com login do cliente e portal com logo e cor da agência.
+
+**Chat** [20][21][22][32][33]: caixa única de mensagens, comentários e menções, com atribuição, nota interna e respostas salvas; contatos; automações por gatilho; campanhas no WhatsApp pela API oficial (o número deixa de funcionar no celular); IA para sugerir e resumir respostas; post agendado pode disparar mensagem a quem comentar uma palavra.
+
+### O que isso muda
+
+| Tarefa do usuário | Nós hoje | mLabs | O que aprender |
+|---|---|---|---|
+| Planejar o que sai e quando | sim, mês (F-034) | sim | Ideias e datas no mesmo calendário |
+| Montar o post | sim (F-035) | sim | Duplicar e preencher pela marca |
+| Aprovar internamente | parcial (F-036), sem aviso | sim | Avisar quem precisa agir |
+| Cliente aprova sem conta | não | sim | Continua dependendo de HTTPS |
+| Publicar nas redes | não | sim | Avisar limites ajuda mesmo sem publicar |
+| Relatório para o cliente | parcial: relatórios internos, sem recorte de publicações | sim | Envio agendado |
+| Responder mensagens | não | sim | Fora do foco |
+
+### Fontes da rodada 2
+
+| Nº | URL | Acesso em | Como foi lida | Plano do recurso |
+|---|---|---|---|---|
+| 13 | https://ajuda.mlabs.com.br/pt-BR/articles/14782325-relatorios-no-analytics-o-que-mudou-e-como-usar | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 14 | https://ajuda.mlabs.com.br/pt-BR/articles/8228644-como-criar-um-relatorio-na-mlabs-analytics | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 15 | https://ajuda.mlabs.com.br/pt-BR/articles/8238575-como-agendar-o-envio-automatico-de-relatorios | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 16 | https://ajuda.mlabs.com.br/pt-BR/articles/10657703-nova-experiencia-de-criacao-de-relatorios-na-mlabs-analytics | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 17 | https://ajuda.mlabs.com.br/pt-BR/articles/11100494-como-funciona-o-relatorio-de-concorrentes-do-instagram-na-mlabs-analytics | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 18 | https://ajuda.mlabs.com.br/pt-BR/articles/8224719-como-criar-um-dashboard | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 19 | https://ajuda.mlabs.com.br/pt-BR/articles/8228619-como-personalizar-o-portal-do-cliente | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 20 | https://ajuda.mlabs.com.br/pt-BR/articles/14644120-como-utilizar-o-inbox-na-mlabs-chat | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 21 | https://ajuda.mlabs.com.br/pt-BR/articles/14657302-como-criar-automacoes-na-mlabs-chat | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 22 | https://ajuda.mlabs.com.br/pt-BR/articles/14666332-como-gerenciar-meus-contatos-na-mlabs-chat | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 23 | https://ajuda.mlabs.com.br/pt-BR/articles/6596430-saiba-como-gerenciar-o-calendario-da-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 24 | https://ajuda.mlabs.com.br/pt-BR/articles/11404001-como-criar-um-grupo-de-assinaturas-na-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 25 | https://ajuda.mlabs.com.br/pt-BR/articles/18700141-como-criar-e-utilizar-grupos-de-etiquetas-na-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 26 | https://ajuda.mlabs.com.br/pt-BR/articles/13413649-como-agendar-suas-postagens-utilizando-o-melhores-horarios-da-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 27 | https://ajuda.mlabs.com.br/pt-BR/articles/4125243-minha-rede-social-expirou-o-que-devo-fazer | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 28 | https://ajuda.mlabs.com.br/pt-BR/articles/12294514-quais-recursos-nao-estao-disponiveis-no-agendamento-de-posts-e-stories-do-instagram-pela-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 29 | https://ajuda.mlabs.com.br/pt-BR/articles/5299868-como-inserir-capa-de-video-nos-posts-agendados-pela-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 30 | https://ajuda.mlabs.com.br/pt-BR/articles/8560540-como-agendar-stories-do-facebook-pela-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 31 | https://ajuda.mlabs.com.br/pt-BR/articles/5120230-o-que-e-um-perfil-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 32 | https://ajuda.mlabs.com.br/pt-BR/articles/15031027-como-configurar-o-whatsapp-para-usar-na-mlabs-chat | 2026-12-28 | página, resumida por agente de leitura | não confirmado |
+| 33 | https://ajuda.mlabs.com.br/pt-BR/articles/16222319-como-automatizar-posts-agendados-na-mlabs | 2026-12-28 | página, resumida por agente de leitura | não confirmado |

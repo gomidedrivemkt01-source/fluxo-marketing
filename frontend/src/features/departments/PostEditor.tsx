@@ -82,6 +82,11 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
     void run(async () => { const next = await api<Post>(`${base}/${post.id}/actions`, { method: "POST", body: JSON.stringify({ action, note: note.trim() || null, revision: post.revision }) }); setNote(""); return next; });
   }
 
+  function duplicate() {
+    if (!post) return;
+    void run(() => api<Post>(`${base}/${post.id}/duplicate`, { method: "POST" }));
+  }
+
   function remove() {
     if (!post || !window.confirm(`Excluir a publicação “${post.title}”?`)) return;
     void run(async () => { await api(`${base}/${post.id}?revision=${post.revision}`, { method: "DELETE" }); return null; });
@@ -116,6 +121,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
         <div className="post-actions">
           {editable && <button className="primary action-primary" disabled={busy || (Boolean(post) && !dirty)}>{busy ? "Salvando…" : post ? "Salvar" : "Criar rascunho"}</button>}
           {draft.demandId && <button type="button" className="small-button" onClick={() => { if (!dirty || window.confirm("Descartar o que não foi salvo?")) { onClose(); onOpenCard(draft.demandId); } }}>Abrir card</button>}
+          {post && canCreate && <button type="button" className="small-button" disabled={busy || dirty} title="Cria uma cópia em rascunho, sem data" onClick={duplicate}>Duplicar</button>}
           {post?.canEdit && <button type="button" className="small-button danger-text" disabled={busy} onClick={remove}>Excluir</button>}
         </div>
         {dirty && post && ["approved", "in_review"].includes(post.status) && <small className="dept-hint">Mudar o conteúdo devolve a publicação para rascunho e pede nova aprovação.</small>}

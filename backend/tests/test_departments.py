@@ -9,9 +9,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app import mailer
 from app.api.demands import ensure_workflow_version
 from app.auth.dependencies import get_principal, require_csrf
 from app.auth.service import Principal
+from app.core.config import get_settings
 from app.database import get_db
 from app.main import app
 from app.models import (
@@ -250,3 +252,56 @@ def test_media_comes_from_the_linked_card(world):
         json=draft(demandId=str(card.id), mediaFileIds=[str(image.id)]),
     )
     assert [item["name"] for item in post["media"]] == ["arte.png"]
+
+
+def test_notices_reach_whoever_has_to_act(world, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mailer, "configured", lambda: True)
+    monkeypatch.setattr(mailer, "send_mail", lambda to, subject, text: sent.append((to, subject)))
+    monkeypatch.setattr(get_settings(), "email_scheduler_enabled", True)
+
+    def bell(who):
+        inbox = world(who, "GET", "/../notifications/inbox")
+        return [item["reason"] for item in inbox["items"] if item.get("kind") == "post"]
+
+    def act(who, action, post, note=None):
+        body = {"action": action, "revision": post["revision"], "note": note}
+        return world(who, "POST", f"/marketing/posts/{post['id']}/actions", json=body)
+
+    post = world("editor", "POST", "/marketing/posts", 201, json=draft())
+    post = act("editor", "submit", post)
+    assert bell("approver") == ["Publicação para aprovar · Marketing"]
+    assert bell("editor") == bell("outsider") == bell("admin") == []
+    assert [to.split("-")[0] for to, _ in sent] == ["approver"]
+
+    post = act("approver", "request_changes", post, "Trocar a chamada")
+    assert bell("editor") == ["Ajustes pedidos na sua publicação · Marketing"]
+    assert bell("approver") == []
+    assert sent[-1][0].startswith("editor-")
+
+    # With e-mail switched off, as in the local preview, only the bell changes.
+    monkeypatch.setattr(get_settings(), "email_scheduler_enabled", False)
+    act("editor", "submit", post)
+    assert len(sent) == 2
+    assert bell("approver")
+
+
+def test_duplicate_starts_as_an_undated_draft(world):
+    original = world(
+        "editor",
+        "POST",
+        "/marketing/posts",
+        201,
+        json=draft(labels=["verão"], scheduledAt="2030-01-10T12:00:00Z"),
+    )
+    path = f"/marketing/posts/{original['id']}/duplicate"
+    world("approver", "POST", path, 403)
+    world("outsider", "POST", path, 403)
+    copy = world("editor", "POST", path, 201)
+    assert copy["id"] != original["id"]
+    assert (copy["title"], copy["status"], copy["scheduledAt"]) == (
+        "Carrossel (cópia)",
+        "draft",
+        None,
+    )
+    assert (copy["caption"], copy["labels"], copy["channels"]) == ("Texto", ["verão"], ["instagram"])

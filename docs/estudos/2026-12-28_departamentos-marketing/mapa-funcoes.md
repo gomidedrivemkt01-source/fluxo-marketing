@@ -40,3 +40,14 @@ Tempo e cronômetro: ver F-001 a F-021 no estudo de timers.
 ## Não verificado
 
 Telas na prévia (não entramos com conta), e-mails de aviso, importação Trello e Daily, por não entrarem neste recorte.
+
+## Atualização: o que entrou depois (commit 17077c0)
+
+Conferido no código, em testes automáticos e em parte no navegador com dados inventados. As linhas acima descrevem o sistema antes desta entrega.
+
+| Código | Função | Quem pode | Estado | Evidência |
+|---|---|---|---|---|
+| F-033 | Criar departamentos e escolher pessoas e papéis | admin | Testada | backend/app/api/departments.py |
+| F-034 | Calendário mensal de conteúdo, com filtros e arrastar | membro do departamento | Testada, menos o arrastar pela tela | frontend/src/features/departments/DepartmentPage.tsx |
+| F-035 | Montar publicação (redes, formato, legendas, mídia do card, prévia) | responsável e equipe | Testada | frontend/src/features/departments/PostEditor.tsx |
+| F-036 | Enviar, aprovar ou pedir ajustes, com histórico | conforme o papel | Testada; pedido de ajuste só em teste automático | backend/app/api/departments.py |

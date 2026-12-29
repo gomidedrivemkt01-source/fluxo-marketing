@@ -13,6 +13,10 @@ Menu **Departamentos** (abre com o mouse ou clique). Marketing já vem criado.
 
 Calendário de conteúdo, Publicações e Aprovações. Nada é publicado automaticamente nas redes: a situação "Publicada" é marcada pela pessoa.
 
+**Avisos.** Ao enviar para aprovação, quem aprova no departamento vê o aviso no sino e recebe e-mail; sem aprovador marcado, os administradores. Ajustes pedidos e aprovação avisam quem criou. O sino mostra o que ainda está pendente e segue a opção "aprovações" dos alertas. O e-mail só sai com SMTP configurado e `APP_EMAIL_SCHEDULER_ENABLED` ligado (desligado na prévia local).
+
+**Duplicar** cria um rascunho sem data, com os mesmos textos, redes, etiquetas e mídias; troque a marca ou a data na cópia.
+
 Mídias vêm dos anexos do card vinculado. Quem acessa o card continua vendo esses anexos.
 
 ## Técnico

@@ -7,7 +7,7 @@ import "./departments.css";
 
 const WEEK = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-export default function DepartmentPage({ department, profileId, canCreate, onOpenCard }: { department: Department; profileId: string; canCreate: boolean; onOpenCard: (id: string) => void }) {
+export default function DepartmentPage({ department, profileId, canCreate, onOpenCard, openPostId, onPostOpened }: { department: Department; profileId: string; canCreate: boolean; onOpenCard: (id: string) => void; openPostId: string | null; onPostOpened: () => void }) {
   const [view, setView] = useViewState(profileId, `department:${department.slug}`, { tab: "", company: "", channel: "", status: "" });
   const tab = (department.tabs.includes(view.tab as Tab) ? view.tab : (["calendar", "posts", "approvals"] as Tab[]).find((item) => department.tabs.includes(item))) as Tab | undefined;
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -20,6 +20,8 @@ export default function DepartmentPage({ department, profileId, canCreate, onOpe
   const days = monthGrid(month);
   const edits = canCreate && (department.myRole === "manager" || department.myRole === "member");
 
+  // A publication chosen in the bell opens here, even if this page was already on screen.
+  useEffect(() => { if (openPostId) { setEditing({ id: openPostId }); onPostOpened(); } }, [openPostId]);
   useEffect(() => { api<Company[]>("/catalogs/companies").then(setCompanies).catch(() => setCompanies([])); }, []);
   useEffect(() => {
     if (!tab) return;
