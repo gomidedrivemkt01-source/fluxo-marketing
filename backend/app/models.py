@@ -1346,6 +1346,25 @@ class ContentPost(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ContentBrand(Base):
+    """What a new publication of a company starts with, inside one department."""
+
+    __tablename__ = "content_brands"
+    __table_args__ = {"schema": "app"}
+
+    department_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.departments.id", ondelete="CASCADE"), primary_key=True
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app.companies.id", ondelete="CASCADE"), primary_key=True
+    )
+    channels: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    signature: Mapped[str] = mapped_column(Text, default="")
+    labels: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class ContentPostEvent(Base):
     __tablename__ = "content_post_events"
     __table_args__ = {"schema": "app"}

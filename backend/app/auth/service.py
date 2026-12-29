@@ -117,7 +117,7 @@ class SessionService:
                 slug="marketing",
                 name="Marketing",
                 description="Conteúdo, aprovações e publicações",
-                tabs=["approvals", "calendar", "posts"],
+                tabs=["approvals", "brands", "calendar", "posts"],
             )
         )
         self.db.flush()

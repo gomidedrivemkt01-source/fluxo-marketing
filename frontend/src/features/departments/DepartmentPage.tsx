@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, messageFrom } from "../../api";
 import { useViewState } from "../focus/viewState";
+import BrandsTab from "./BrandsTab";
 import PostEditor, { MediaThumb, type Company } from "./PostEditor";
 import { CHANNELS, FORMATS, STATUS, TABS, dateTimeLabel, dayKey, monthGrid, moveToDay, type Department, type Post, type Status, type Tab } from "./model";
 import "./departments.css";
@@ -9,7 +10,7 @@ const WEEK = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export default function DepartmentPage({ department, profileId, canCreate, onOpenCard, openPostId, onPostOpened }: { department: Department; profileId: string; canCreate: boolean; onOpenCard: (id: string) => void; openPostId: string | null; onPostOpened: () => void }) {
   const [view, setView] = useViewState(profileId, `department:${department.slug}`, { tab: "", company: "", channel: "", status: "" });
-  const tab = (department.tabs.includes(view.tab as Tab) ? view.tab : (["calendar", "posts", "approvals"] as Tab[]).find((item) => department.tabs.includes(item))) as Tab | undefined;
+  const tab = (department.tabs.includes(view.tab as Tab) ? view.tab : (["calendar", "posts", "approvals", "brands"] as Tab[]).find((item) => department.tabs.includes(item))) as Tab | undefined;
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -24,7 +25,7 @@ export default function DepartmentPage({ department, profileId, canCreate, onOpe
   useEffect(() => { if (openPostId) { setEditing({ id: openPostId }); onPostOpened(); } }, [openPostId]);
   useEffect(() => { api<Company[]>("/catalogs/companies").then(setCompanies).catch(() => setCompanies([])); }, []);
   useEffect(() => {
-    if (!tab) return;
+    if (!tab || tab === "brands") return;
     const current = ++request.current;
     const query = new URLSearchParams();
     if (tab === "calendar") {
@@ -78,14 +79,14 @@ export default function DepartmentPage({ department, profileId, canCreate, onOpe
     <div className="panel-head"><div><h3>{department.name}</h3><p className="panel-help">{department.description}</p></div>{edits && <button type="button" className="primary compact action-primary" onClick={() => setEditing({ id: null })}>+ Nova publicação</button>}</div>
     <div className="dept-bar">
       <div className="dept-tabs" role="tablist">{(Object.keys(TABS) as Tab[]).filter((item) => department.tabs.includes(item)).map((item) => <button type="button" role="tab" key={item} aria-selected={item === tab} onClick={() => { if (item !== tab) { setPosts(null); setView({ ...view, tab: item }); } }}>{TABS[item]}</button>)}</div>
-      <div className="dept-filters">
+      {tab !== "brands" && <div className="dept-filters">
         <select aria-label="Marca" value={view.company} onChange={(event) => setView({ ...view, company: event.target.value })}><option value="">Todas as marcas</option>{companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <select aria-label="Rede" value={view.channel} onChange={(event) => setView({ ...view, channel: event.target.value })}><option value="">Todas as redes</option>{Object.entries(CHANNELS).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}</select>
         {tab === "posts" && <select aria-label="Situação" value={view.status} onChange={(event) => setView({ ...view, status: event.target.value })}><option value="">Todas as situações</option>{Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
-      </div>
+      </div>}
     </div>
     {error && <p role="alert" className="dept-error dept-pad">{error}</p>}
-    {!posts ? <p className="dept-pad">Carregando…</p> : tab === "calendar" ? <>
+    {tab === "brands" ? <BrandsTab slug={department.slug} companies={companies} canEdit={edits} /> : !posts ? <p className="dept-pad">Carregando…</p> : tab === "calendar" ? <>
       <div className="dept-month"><button type="button" className="small-button" aria-label="Mês anterior" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button><strong>{month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</strong><button type="button" className="small-button" aria-label="Próximo mês" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button><button type="button" className="small-button" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Hoje</button></div>
       <div className="content-calendar-scroll"><div className="content-calendar">
         {WEEK.map((label) => <span key={label} className="content-weekday">{label}</span>)}

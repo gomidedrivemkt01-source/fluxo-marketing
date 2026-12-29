@@ -50,7 +50,7 @@ Fontes 13 a 33 em [benchmark.md](benchmark.md). Pontos = (valor + risco) ÷ esfo
 | 5 | M-030 | Datas comemorativas e ideias no calendário | 4 | 1 | 2 | 2,5 | Data recorrente aparece para todas as marcas | [23] |
 | 6 | M-031 | Relatório mensal de produção por marca, em PDF, com envio agendado | 4 | 1 | 2 | 2,5 | Planejadas, aprovadas, publicadas e pedidos de ajuste, sem depender das redes | [15][16] |
 
-**Atualização de 2026-12-29:** M-028 e M-026 implementados na branch `codex/departamentos`.
+**Atualização de 2026-12-29:** M-028, M-026, M-029 (sem duração e proporção de vídeo) e M-027 implementados na branch `codex/departamentos`.
 
 M-019 (conector), M-020 (aprovação por link) e M-021 (vídeo maior) continuam valendo. M-023 (desempenho das redes) ganhou referência de conteúdo: até 5 concorrentes por rede, melhores horários e relatórios com envio semanal ou mensal [15][17][26]; segue dependendo de dados das redes. M-024 e M-025 continuam em "não fazer".
 

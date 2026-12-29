@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { api, messageFrom } from "../../api";
-import { ACTIONS, CHANNELS, FORMATS, HISTORY, STATUS, dateTimeLabel, localInput, type Media, type Post, type PostAction } from "./model";
+import { ACTIONS, CHANNELS, FORMATS, HISTORY, STATUS, applyBrand, dateTimeLabel, limitWarnings, localInput, type Brand, type Media, type Post, type PostAction } from "./model";
 
 export type Company = { id: string; name: string; color: string };
 type Card = { id: string; title: string };
@@ -34,6 +34,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
   const [dirty, setDirty] = useState(false);
   const [cards, setCards] = useState<Card[]>([]);
   const [files, setFiles] = useState<Media[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [channel, setChannel] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,6 +43,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
 
   function load(next: Post) { setPost(next); setDraft(toDraft(next)); setDirty(false); }
   useEffect(() => { if (postId) api<Post>(`${base}/${postId}`).then(load).catch((caught) => setError(messageFrom(caught))); }, [postId]);
+  useEffect(() => { api<Brand[]>(`/departments/${slug}/brands`).then(setBrands).catch(() => setBrands([])); }, [slug]);
   useEffect(() => { api<Card[]>("/demands").then(setCards).catch(() => setCards([])); }, []);
   useEffect(() => {
     setFiles([]);
@@ -56,6 +58,12 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
   function close() { if (!dirty || window.confirm("Descartar o que não foi salvo?")) onClose(); }
   const editable = post ? post.canEdit : canCreate;
   const change = (values: Partial<Draft>) => { setDirty(true); setDraft((current) => current && { ...current, ...values }); };
+
+  function changeCompany(companyId: string) {
+    const find = (id: string) => brands.find((item) => item.companyId === id);
+    setDirty(true);
+    setDraft((current) => current && applyBrand({ ...current, companyId }, find(current.companyId), find(companyId), !post));
+  }
 
   async function run(action: () => Promise<Post | null>) {
     setBusy(true); setError("");
@@ -97,6 +105,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
   const limit = CHANNELS[shown]?.limit;
   const selected = draft ? draft.mediaFileIds.map((id) => files.find((file) => file.id === id) ?? post?.media.find((file) => file.id === id)).filter((item): item is Media => Boolean(item)) : [];
   const company = companies.find((item) => item.id === draft?.companyId);
+  const warnings = draft ? limitWarnings(draft, selected) : [];
 
   return <div className="modal-backdrop"><section className="form-modal post-modal" role="dialog" aria-modal="true" aria-label="Publicação">
     <header className="modal-head"><div><span className="eyebrow dark">{post ? STATUS[post.status] : "Nova publicação"}</span><h2>{post?.title ?? "Planejar conteúdo"}</h2></div><button type="button" className="icon-button" onClick={close} aria-label="Fechar">×</button></header>
@@ -105,7 +114,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
         <fieldset disabled={!editable || busy}>
           <label>Título interno<input required maxLength={200} value={draft.title} onChange={(event) => change({ title: event.target.value })} /></label>
           <div className="post-row">
-            <label>Marca / empresa<select value={draft.companyId} onChange={(event) => change({ companyId: event.target.value })}><option value="">Sem empresa</option>{companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>Marca / empresa<select value={draft.companyId} onChange={(event) => changeCompany(event.target.value)}><option value="">Sem empresa</option>{companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Formato<select value={draft.format} onChange={(event) => change({ format: event.target.value })}>{Object.entries(FORMATS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>Data e hora<input type="datetime-local" value={draft.scheduledAt} onChange={(event) => change({ scheduledAt: event.target.value })} /></label>
           </div>
@@ -135,6 +144,7 @@ export default function PostEditor({ slug, postId, day, companies, canCreate, on
           {draft.firstComment && <p className="post-comment">{draft.firstComment}</p>}
           {limit && <small className={caption.length > limit ? "dept-error" : "dept-hint"}>{caption.length} de {limit} caracteres em {CHANNELS[shown]!.label}</small>}
         </div>
+        {warnings.length > 0 && <div className="post-warnings" role="status"><strong>Confira antes de publicar</strong><ul>{warnings.map((text) => <li key={text}>{text}</li>)}</ul></div>}
         {post && post.actions.length > 0 && <div className="post-approval">
           {post.actions.some((item) => item === "approve" || item === "request_changes") && <label>Observação<textarea rows={2} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} /></label>}
           <div className="post-actions">{post.actions.map((action) => <button type="button" key={action} className={action === "approve" || action === "submit" ? "primary action-primary" : "small-button"} disabled={busy || dirty} onClick={() => act(action)}>{ACTIONS[action]}</button>)}</div>

@@ -22,6 +22,7 @@ from app.database import get_db
 from app.models import (
     AuditEvent,
     Company,
+    ContentBrand,
     ContentPost,
     ContentPostEvent,
     Demand,
@@ -36,7 +37,7 @@ from app.models import (
 
 router = APIRouter(prefix="/departments", tags=["Departamentos"])
 
-Tab = Literal["calendar", "posts", "approvals"]
+Tab = Literal["calendar", "posts", "approvals", "brands"]
 Channel = Literal[
     "instagram", "facebook", "tiktok", "linkedin", "youtube", "pinterest", "threads", "x", "google"
 ]
@@ -99,6 +100,14 @@ class PostBody(Body):
 
 class PostUpdate(PostBody):
     revision: int = Field(ge=1)
+
+
+class BrandBody(Body):
+    channels: list[Channel] = Field(default_factory=list)
+    signature: str = Field(default="", max_length=2_000)
+    labels: list[Label] = Field(default_factory=list, max_length=12)
+    # 0 while the company has no settings yet.
+    revision: int = Field(ge=0)
 
 
 class ScheduleBody(Body):
@@ -387,7 +396,12 @@ def post_views(db: Session, access: Access, posts: list[ContentPost]) -> list[di
                 "firstComment": post.first_comment,
                 "labels": post.labels,
                 "media": [
-                    {"id": str(item.id), "name": item.original_name, "contentType": item.content_type}
+                    {
+                        "id": str(item.id),
+                        "name": item.original_name,
+                        "contentType": item.content_type,
+                        "sizeBytes": item.size_bytes,
+                    }
                     for item in media
                 ],
                 "scheduledAt": post.scheduled_at.isoformat() if post.scheduled_at else None,
@@ -503,6 +517,52 @@ def check_revision(post: ContentPost, revision: int) -> None:
 def touch(post: ContentPost) -> None:
     post.revision += 1
     post.updated_at = utc_now()
+
+
+def brand_view(brand: ContentBrand) -> dict[str, object]:
+    return {
+        "companyId": str(brand.company_id),
+        "channels": brand.channels,
+        "signature": brand.signature,
+        "labels": brand.labels,
+        "revision": brand.revision,
+    }
+
+
+@router.get("/{slug}/brands")
+def list_brands(
+    access: Access = Depends(member_access), db: Session = Depends(get_db)
+) -> list[dict[str, object]]:
+    query = select(ContentBrand).where(ContentBrand.department_id == access.department.id)
+    return [brand_view(item) for item in db.scalars(query)]
+
+
+@router.put("/{slug}/brands/{company_id}", dependencies=[Depends(require_csrf)])
+def save_brand(
+    company_id: uuid.UUID,
+    body: BrandBody,
+    access: Access = Depends(member_access),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    require_editor(access)
+    # Locking the company serializes the first save as well as later ones.
+    company = db.get(Company, company_id, with_for_update=True)
+    if not company or company.organization_id != access.principal.membership.organization_id:
+        raise ApiError(404, "company_not_found", "Empresa não encontrada.")
+    brand = db.get(ContentBrand, (access.department.id, company_id), populate_existing=True)
+    if (brand.revision if brand else 0) != body.revision:
+        raise ApiError(409, "revision_conflict", "A marca foi alterada. Recarregue.")
+    if brand is None:
+        brand = ContentBrand(department_id=access.department.id, company_id=company_id, revision=0)
+        db.add(brand)
+    brand.channels = list(dict.fromkeys(body.channels))
+    brand.signature = body.signature
+    brand.labels = list(dict.fromkeys(body.labels))
+    brand.revision += 1
+    brand.updated_at = utc_now()
+    audit(db, access.principal, "CONTENT_BRAND_SAVED", companyId=str(company_id))
+    db.commit()
+    return brand_view(brand)
 
 
 @router.get("/{slug}/posts")

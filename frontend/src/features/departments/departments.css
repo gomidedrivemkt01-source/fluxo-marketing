@@ -79,3 +79,14 @@
 .dept-form .dept-check input { width: auto; margin: 0; }
 .dept-people { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-height: 320px; overflow-y: auto; }
 @media (max-width: 760px) { .post-editor { grid-template-columns: minmax(0, 1fr); } }
+.brand-list { display: grid; gap: 10px; padding: 18px 24px 24px; }
+.brand-card { border: 1px solid var(--line); border-radius: 12px; }
+.brand-card summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
+.brand-card summary i { width: 10px; height: 10px; border-radius: 50%; }
+.brand-card summary small { margin-left: auto; color: var(--muted); }
+.brand-card form { display: grid; gap: 12px; padding: 0 16px 16px; }
+.brand-card fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.brand-card label { display: grid; gap: 6px; font-size: .8rem; }
+.brand-card textarea, .brand-card input { width: 100%; }
+.post-warnings { padding: 12px 14px; border: 1px solid #d9a441; border-radius: 10px; font-size: .78rem; }
+.post-warnings ul { margin: 6px 0 0; padding-left: 18px; }

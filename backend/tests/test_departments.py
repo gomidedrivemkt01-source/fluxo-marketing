@@ -18,6 +18,7 @@ from app.database import get_db
 from app.main import app
 from app.models import (
     AuthAccount,
+    Company,
     Demand,
     DemandFile,
     Membership,
@@ -305,3 +306,19 @@ def test_duplicate_starts_as_an_undated_draft(world):
         None,
     )
     assert (copy["caption"], copy["labels"], copy["channels"]) == ("Texto", ["verão"], ["instagram"])
+
+
+def test_brand_defaults_are_kept_per_company(world):
+    company = Company(organization_id=world.org, name="Aurora", short_name="Aurora", code="AUR")
+    world.db.add(company)
+    world.db.flush()
+    path = f"/marketing/brands/{company.id}"
+    body = {"channels": ["instagram"], "signature": "Siga a Aurora", "labels": ["a"], "revision": 0}
+    assert world("editor", "GET", "/marketing/brands") == []
+    world("approver", "PUT", path, 403, json=body)
+    world("outsider", "GET", "/marketing/brands", 403)
+    saved = world("editor", "PUT", path, json=body)
+    assert saved["revision"] == 1
+    world("editor", "PUT", path, 409, json=body)
+    assert world("approver", "GET", "/marketing/brands") == [saved]
+    world("editor", "PUT", f"/marketing/brands/{uuid.uuid4()}", 404, json=body)

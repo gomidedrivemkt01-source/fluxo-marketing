@@ -5,7 +5,7 @@ import "./departments.css";
 
 type Form = { id: string | null; name: string; description: string; active: boolean; tabs: Tab[]; revision: number; members: Record<string, MemberRole> };
 
-const blank: Form = { id: null, name: "", description: "", active: true, tabs: ["calendar", "posts", "approvals"], revision: 0, members: {} };
+const blank: Form = { id: null, name: "", description: "", active: true, tabs: ["calendar", "posts", "approvals", "brands"], revision: 0, members: {} };
 const toForm = (item: Department): Form => ({ id: item.id, name: item.name, description: item.description ?? "", active: item.active, tabs: item.tabs, revision: item.revision, members: Object.fromEntries((item.members ?? []).map((member) => [member.profileId, member.role])) });
 
 export default function DepartmentSettingsPage({ departments, onSaved }: { departments: Department[]; onSaved: () => Promise<void> }) {
